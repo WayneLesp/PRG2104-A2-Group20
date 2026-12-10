@@ -1,13 +1,21 @@
 package a2
 
-/** Entry point: `sbt "run <file>"`; with no argument reads data/dataset.csv.
-  * Print ONLY the five sections to standard output (see brief, Section 1.4). */
+import a2.analysis.AnalysisRegistry
+import a2.io.OrderLoader
+import a2.report.ReportFormatter
+
+/** Entry point: `sbt "run <file>"`; with no argument reads `data/dataset.csv`.
+  *
+  * Prints ONLY the five fixed report sections to standard output (Section 1.4);
+  * operational diagnostics are written to standard error.
+  */
 @main def analyse(args: String*): Unit =
   val path = args.headOption.getOrElse("data/dataset.csv")
   Console.err.println(s"Reading $path")
-  // TODO: load with io, report data quality, run the Analysis instances from analysis, format with report
-  println("== DATA QUALITY ==")
-  println("== Q1 ==")
-  println("== Q2 ==")
-  println("== Q3 ==")
-  println("== Q4 ==")
+  OrderLoader.load(path) match
+    case Left(errorMsg) =>
+      Console.err.println(s"Error: $errorMsg")
+      System.exit(1)
+    case Right(loadResult) =>
+      val results = AnalysisRegistry.all.map(analysis => analysis.name -> analysis.run(loadResult.rows))
+      println(ReportFormatter.formatReport(loadResult.quality, results))
