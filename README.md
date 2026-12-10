@@ -8,7 +8,7 @@ Food Systems Data Analytics with Scala 3 Collections (NYC Restaurants — Food O
 | :--- | :--- |
 | **Group Number** | `20` |
 | **Dataset** | #4 — [NYC Restaurants — Food Ordering & Delivery](https://www.kaggle.com/datasets/ahsan81/food-ordering-and-delivery-app-dataset) |
-| **Dataset Licence** | `<add Kaggle licence>` |
+| **Dataset Licence** | [CC0: Public Domain](https://creativecommons.org/publicdomain/zero/1.0/) |
 | **Data File (`data/dataset.csv`)** | Full downloaded file (`1,898` records) |
 | **Distinction Challenge** | **D3** — Single-Pass Streaming |
 
@@ -27,7 +27,7 @@ Food Systems Data Analytics with Scala 3 Collections (NYC Restaurants — Food O
 | :--- | :--- | :--- |
 | **Architect** | `Wayne Bertrand Lesperance 25018177` | Package structure, case-class model, `ParseError` ADT, RFC 4180 CSV loader, data-quality report, PR reviews |
 | **Coder** | `Abdulrahman Alkadi 25012048` | Q1–Q4 analyses, generic helpers, Distinction Challenge (D3) |
-| **Documenter** | `Clara Annabelle Widjaya	24153751` | README, unit tests & fixtures, Section 4 discussion, Template 2 & AI Code Review Exhibit |
+| **Documenter** | `Clara Annabelle Widjaya 24153751` | README, unit tests & fixtures, Section 4 discussion, Template 2 & AI Code Review Exhibit |
 
 ## Q4 Interpretation
 
