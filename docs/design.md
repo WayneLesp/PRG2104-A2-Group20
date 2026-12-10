@@ -1,0 +1,55 @@
+# Design — PRG2104 Assignment 2 (Group 20)
+
+Date: 2026-12-10
+Dataset: #4 — NYC Restaurants (Food Ordering & Delivery, `data/dataset.csv`)
+Group Parameters (G = 20): `N = 3`, `AGG = percentage share of grand total`, `P = 20`, `Q4 = change`
+Distinction Challenge: **D3 — Single-Pass Streaming**
+
+## 1. Layered Package Structure
+One-way dependencies keep responsibilities isolated and prevent layer leaks:
+
+- `a2.model` — Pure immutable domain types (`OrderRow`, `ParseError` ADT, `DataQuality`, `AnalysisOutput` ADT) and the `Analysis[+R]` trait. Imports no other `a2` packages.
+- `a2.io` — RFC 4180 CSV reader/parser (`CsvParser`, `OrderLoader`) using `scala.io.Source` wrapped in `scala.util.Using`. Returns `Either[ParseError, OrderRow]`. Imports `a2.model`.
+- `a2.analysis` — Q1–Q4 `Analysis` implementations, reusable generic helpers (`Stats`), and the D3 single-pass streaming engine. Imports `a2.model` only (never `a2.io` or `a2.report`).
+- `a2.report` — Pure formatting for `== DATA QUALITY ==` and `== Q1 ==`..`== Q4 ==` (2 dp numbers, `|` separators). Imports `a2.model`.
+- `a2.Main` — Thin entrypoint that resolves the input path (`args.headOption.getOrElse("data/dataset.csv")`), wires `io -> analysis -> report`, and runs all analyses polymorphically from a single collection.
+
+## 2. Core Data Model & `ParseError` ADT (`a2.model`)
+```scala
+final case class OrderRow(
+  orderId: String,
+  customerId: String,
+  restaurantName: String,
+  cuisineType: String,
+  costOfTheOrder: Double,
+  dayOfTheWeek: String,
+  rating: String,
+  foodPreparationTime: Double,
+  deliveryTime: Double
+)
+
+sealed trait ParseError:
+  def lineNumber: Int
+
+object ParseError:
+  final case class WrongColumnCount(lineNumber: Int, expected: Int, actual: Int) extends ParseError
+  final case class MissingField(lineNumber: Int, column: String)                 extends ParseError
+  final case class BadNumber(lineNumber: Int, column: String, raw: String)       extends ParseError
+  final case class DuplicateRow(lineNumber: Int)                                 extends ParseError
+```
+Columns not named in `submission.json` (e.g. `rating`, which contains `"Not given"`) are retained as raw text and not parsed as numbers, matching the specification.
+
+## 3. Polymorphism & Generic Helpers
+- **Subtype polymorphism & covariance:**
+  `trait Analysis[+R]` defines `val name: String` and `def run(rows: Seq[OrderRow]): R`. Each of Q1–Q4 produces a subtype of `sealed trait AnalysisOutput`, allowing `Main` to hold `List[Analysis[AnalysisOutput]]` and run all four polymorphically. Adding a fifth analysis requires only one new class and one list entry.
+- **Parametric polymorphism:**
+  `a2.analysis.Stats` provides reusable generic helpers with context bounds, including `topN[A, K: Ordering](xs: Seq[A], n: Int)(key: A => K): Seq[A]` (with tie-breaking) and `meanBy[A](xs: Seq[A])(f: A => Double): Double`, shared across Q1–Q4.
+
+## 4. Analytical Questions (Group 20)
+- **Q1 (Top-3):** Group by `restaurant_name`, sum `cost_of_the_order`, top 3 descending (ties at 2 dp by name ascending).
+- **Q2 (Share):** Group by `cuisine_type`, compute `groupSum / totalSum * 100`, ordered by cuisine name ascending.
+- **Q3 (Top 20% + threshold):** Per `restaurant_name`, compute `a1 = mean(cost_of_the_order)` and `a2 = mean(delivery_time)`; take top `ceil(0.20 * count)` by `a1` descending (ties at 2 dp by name), keep those with `a2 < mean(a2 across all entities)`.
+- **Q4 (Change):** Sum `cost_of_the_order` per `day_of_the_week` (sorted as text: `Weekday`, `Weekend`) and report percentage change from the previous period.
+
+## 5. Distinction Challenge — D3 (Single-Pass Streaming)
+We will implement a streaming entrypoint (`a2.StreamMain`) that reads `data/dataset.csv` lazily via `Iterator` inside `Using` without calling `.toList`. A single `foldLeft` over an immutable accumulator (`StreamState`) tracks data-quality counts, duplicate detection, and running totals for Q1 (`restaurant_name -> sum`) and Q2 (`cuisine_type -> sum`, `grandTotal`) simultaneously. We will benchmark runtime and verify execution under a constrained heap (`-Xmx64m`) against the `List`-based pipeline, documented in `docs/distinction.md`.
