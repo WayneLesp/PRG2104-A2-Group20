@@ -21,11 +21,11 @@ object OrderLoader:
     cuisineIdx: Int,
     costIdx: Int,
     dayIdx: Int,
-    prepTimeIdx: Int,
     deliveryTimeIdx: Int,
     orderIdIdx: Option[Int],
     customerIdIdx: Option[Int],
-    ratingIdx: Option[Int]
+    ratingIdx: Option[Int],
+    prepTimeIdx: Option[Int]
   )
 
   /** Loads all rows and data-quality counts from a CSV file path.
@@ -108,7 +108,6 @@ object OrderLoader:
         cuisineIdx      <- requireIndex(indexByName, OrderRow.CuisineType)
         costIdx         <- requireIndex(indexByName, OrderRow.CostOfTheOrder)
         dayIdx          <- requireIndex(indexByName, OrderRow.DayOfTheWeek)
-        prepTimeIdx     <- requireIndex(indexByName, OrderRow.FoodPreparationTime)
         deliveryTimeIdx <- requireIndex(indexByName, OrderRow.DeliveryTime)
       yield HeaderSchema(
         expectedCols = headerFields.length,
@@ -117,11 +116,11 @@ object OrderLoader:
         cuisineIdx = cuisineIdx,
         costIdx = costIdx,
         dayIdx = dayIdx,
-        prepTimeIdx = prepTimeIdx,
         deliveryTimeIdx = deliveryTimeIdx,
         orderIdIdx = indexByName.get(OrderRow.OrderId),
         customerIdIdx = indexByName.get(OrderRow.CustomerId),
-        ratingIdx = indexByName.get(OrderRow.Rating)
+        ratingIdx = indexByName.get(OrderRow.Rating),
+        prepTimeIdx = indexByName.get(OrderRow.FoodPreparationTime)
       )
 
   private def requireIndex(indexByName: Map[String, Int], column: String): Either[String, Int] =
@@ -142,7 +141,6 @@ object OrderLoader:
         case None =>
           for
             cost         <- parseNumericField(lineNum, OrderRow.CostOfTheOrder, fields(schema.costIdx))
-            prepTime     <- parseNumericField(lineNum, OrderRow.FoodPreparationTime, fields(schema.prepTimeIdx))
             deliveryTime <- parseNumericField(lineNum, OrderRow.DeliveryTime, fields(schema.deliveryTimeIdx))
             _            <- checkDuplicate(lineNum, rawRecord, seenAccepted)
           yield OrderRow(
@@ -153,7 +151,7 @@ object OrderLoader:
             costOfTheOrder = cost,
             dayOfTheWeek = fields(schema.dayIdx),
             rating = optionalField(fields, schema.ratingIdx),
-            foodPreparationTime = prepTime,
+            foodPreparationTime = optionalField(fields, schema.prepTimeIdx),
             deliveryTime = deliveryTime
           )
 

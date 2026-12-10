@@ -2,7 +2,7 @@
   "group": 20,
   "dataset": 4,
   "distinction": "D3",
-  "numericColumns": ["cost_of_the_order", "food_preparation_time", "delivery_time"],
+  "numericColumns": ["cost_of_the_order", "delivery_time"],
   "q1": { "entity": "restaurant_name", "metric": "cost_of_the_order", "agg": "sum" },
   "q2": { "group": "cuisine_type", "value": "cost_of_the_order" },
   "q3": { "entity": "restaurant_name", "attr1": "cost_of_the_order", "attr2": "delivery_time", "op": "<", "threshold": "mean" },

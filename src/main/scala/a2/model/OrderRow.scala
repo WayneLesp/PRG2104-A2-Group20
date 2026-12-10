@@ -9,7 +9,7 @@ package a2.model
   * @param costOfTheOrder      order cost in USD (required finite number)
   * @param dayOfTheWeek        day category such as Weekday or Weekend (required non-empty text)
   * @param rating              customer rating or "Not given" (raw text; ignored by analyses)
-  * @param foodPreparationTime preparation time in minutes (required finite number)
+  * @param foodPreparationTime preparation time in minutes (raw text; ignored by analyses)
   * @param deliveryTime        delivery time in minutes (required finite number)
   */
 // ai-assisted: #1 (B)
@@ -21,7 +21,7 @@ final case class OrderRow(
   costOfTheOrder: Double,
   dayOfTheWeek: String,
   rating: String,
-  foodPreparationTime: Double,
+  foodPreparationTime: String,
   deliveryTime: Double
 )
 
@@ -40,7 +40,6 @@ object OrderRow:
   /** Columns listed in submission.json that must parse as finite Doubles. */
   val NumericColumns: Set[String] = Set(
     CostOfTheOrder,
-    FoodPreparationTime,
     DeliveryTime
   )
 
@@ -50,6 +49,5 @@ object OrderRow:
     CuisineType,
     CostOfTheOrder,
     DayOfTheWeek,
-    FoodPreparationTime,
     DeliveryTime
   )

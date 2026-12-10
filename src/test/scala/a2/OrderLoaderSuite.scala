@@ -37,10 +37,10 @@ class OrderLoaderSuite extends munit.FunSuite:
       Header,
       "",
       "   ",
-      // 1: valid accepted row (ignored columns order_id, customer_id, rating may be empty)
-      ",,Valid Empty Ignored,Mexican,9.99,Weekend,,15,10",
+      // 1: valid accepted row (ignored columns order_id, customer_id, rating, food_preparation_time may be empty or non-numeric)
+      ",,Valid Empty Ignored,Mexican,9.99,Weekend,,N/A,10",
       // 2: duplicate of row 1 -> DuplicateRow
-      ",,Valid Empty Ignored,Mexican,9.99,Weekend,,15,10",
+      ",,Valid Empty Ignored,Mexican,9.99,Weekend,,N/A,10",
       // 3: wrong column count (5 != 9) -> WrongColumnCount
       "4,13,TooFew,American,10.00",
       // 4: missing required field (restaurant_name whitespace-only) -> MissingField
@@ -49,8 +49,8 @@ class OrderLoaderSuite extends munit.FunSuite:
       "6,15,Bad1,Thai,abc,Weekday,4,20,15",
       // 6: NaN cost -> BadNumber
       "7,16,Bad2,Thai,NaN,Weekday,4,20,15",
-      // 7: Infinity prep time -> BadNumber
-      "8,17,Bad3,Thai,10.00,Weekday,4,Infinity,15",
+      // 7: Infinity delivery time -> BadNumber
+      "8,17,Bad3,Thai,10.00,Weekday,4,20,Infinity",
       // 8: exact copy of malformed row 5 -> still BadNumber (not DuplicateRow of an accepted row)
       "6,15,Bad1,Thai,abc,Weekday,4,20,15"
     )
