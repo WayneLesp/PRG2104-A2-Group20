@@ -3,8 +3,10 @@ package a2.analysis
 import a2.model.*
 import a2.model.AnalysisOutput.*
 
+// ai-assisted: #6 (E)
+
 /** finds expensive restaurants that deliver faster than average. */
-object TwoConditionsAnalysis extends Analysis[AnalysisOutput]:
+object TwoConditionsAnalysis extends Analysis[AnalysisOutput]: // ai-assisted: #7 (R)
 
   override val name: String = "Q3"
   private val PercentileCut = 20
@@ -17,7 +19,7 @@ object TwoConditionsAnalysis extends Analysis[AnalysisOutput]:
     */
   override def run(rows: Seq[OrderRow]): AnalysisOutput =
     if rows.isEmpty then TwoConditionsResult(List.empty)
-    else
+    else 
       // group orders by restaurant name
       val grouped = rows.groupBy(_.restaurantName).toList
 

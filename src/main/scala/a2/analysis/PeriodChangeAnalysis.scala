@@ -14,13 +14,13 @@ object PeriodChangeAnalysis extends Analysis[AnalysisOutput]:
     * @param rows the list of order rows
     * @return the percentage change for each period
     */
-  override def run(rows: Seq[OrderRow]): AnalysisOutput =
+  override def run(rows: Seq[OrderRow]): AnalysisOutput = // ai-assisted: #9 (D)
 
     val totals = rows.groupMapReduce(x => x.dayOfTheWeek)(x => x.costOfTheOrder)((a, b) => a + b)
 
     val sorted = totals.toList.sortBy(_._1)
 
-    val result = sorted.zip(sorted.tail).map {
+    val result = sorted.zip(sorted.drop(1)).map { // ai-assisted: #10 (R)
       case ((prevName, prevTotal), (name, total)) =>
         val change =
           if prevTotal == 0 then None

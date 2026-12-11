@@ -2,21 +2,11 @@ package a2.analysis
 
 import a2.model.*
 
-/** Registry of analytical questions executed polymorphically by `a2.Main`.
-  *
-  * Stubs are provided for Q1–Q4 so the Architect's `io -> analysis -> report` pipeline
-  * compiles and runs cleanly; the Coder replaces each stub with its full implementation.
-  */
+/** Keeps all the analysis questions in one place. */
 object AnalysisRegistry:
 
-  private final case class StubAnalysis(
-    override val name: String,
-    emptyOutput: AnalysisOutput
-  ) extends Analysis[AnalysisOutput]:
-    override def run(rows: Seq[OrderRow]): AnalysisOutput = emptyOutput
-
-  /** Ordered list of all active analyses (`Q1` through `Q4`). */
-  val all: List[Analysis[AnalysisOutput]] = List(
+  /** List of all analysis questions from Q1 to Q4. */ 
+  val all: List[Analysis[AnalysisOutput]] = List( // ai-assisted: #10 (R)
     TopNAnalysis,
     ShareAnalysis,
     TwoConditionsAnalysis,

@@ -4,7 +4,7 @@ import a2.model.*
 import a2.model.AnalysisOutput.*
 
 /** find the top 3 restaurants based on their total revenue. */
-object TopNAnalysis extends Analysis[AnalysisOutput]:
+object TopNAnalysis extends Analysis[AnalysisOutput]: // ai-assisted: #8 (R)
 
   private val TopN = 3
 
@@ -20,7 +20,7 @@ object TopNAnalysis extends Analysis[AnalysisOutput]:
     val totals = rows.groupMapReduce(_.restaurantName)(_.costOfTheOrder)(_ + _)
 
     val topRows = Stats.topN(totals.toList, TopN) {
-      case (name, total) => (-math.round(total * 100), name)
+      case (name, total) => (-BigDecimal(total).setScale(2, BigDecimal.RoundingMode.HALF_UP), name) // ai-assisted: #10 (R)
     }
 
     val result = topRows.zipWithIndex.map {
