@@ -20,5 +20,5 @@ object AnalysisRegistry:
     TopNAnalysis,
     ShareAnalysis,
     TwoConditionsAnalysis,
-    StubAnalysis("Q4", AnalysisOutput.PeriodChangeResult(Nil))
+    PeriodChangeAnalysis
   )
