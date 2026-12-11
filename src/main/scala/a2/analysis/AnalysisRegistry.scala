@@ -17,8 +17,8 @@ object AnalysisRegistry:
 
   /** Ordered list of all active analyses (`Q1` through `Q4`). */
   val all: List[Analysis[AnalysisOutput]] = List(
-    StubAnalysis("Q1", AnalysisOutput.TopNResult(Nil)),
+    TopNAnalysis,
     ShareAnalysis,
-    StubAnalysis("Q3", AnalysisOutput.TwoConditionsResult(Nil)),
+    TwoConditionsAnalysis,
     StubAnalysis("Q4", AnalysisOutput.PeriodChangeResult(Nil))
   )
