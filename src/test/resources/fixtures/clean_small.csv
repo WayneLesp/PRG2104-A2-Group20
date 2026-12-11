@@ -1,0 +1,10 @@
+order_id,customer_id,restaurant_name,cuisine_type,cost_of_the_order,day_of_the_week,rating,food_preparation_time,delivery_time
+1,101,Noodle Palace,Chinese,60.00,Weekend,5,20,30
+2,102,Alpha Bistro,Italian,15.00,Weekend,4,22,20
+3,103,Alpha Bistro,Italian,15.00,Weekend,5,24,20
+4,104,"Shake Shack, Inc.",American,10.00,Weekend,Not given,15,24
+5,105,"Shake Shack, Inc.",American,20.00,Weekend,4,15,24
+6,106,Zebra Cafe,American,12.00,Weekday,3,20,16
+7,107,Zebra Cafe,American,18.00,Weekday,4,20,16
+8,108,Delta Grill,Mexican,25.00,Weekday,Not given,18,10
+9,109,Echo Sushi,Japanese,25.00,Weekday,5,25,20

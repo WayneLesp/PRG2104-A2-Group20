@@ -1,0 +1,19 @@
+order_id,customer_id,restaurant_name,cuisine_type,cost_of_the_order,day_of_the_week,rating,food_preparation_time,delivery_time
+
+   
+1,101,"Shake Shack, Inc.",American,12.50,Weekday,Not given,20,15
+2,102,"Joe's ""Best"" Pizza",Italian,18.00,Weekend,,N/A,20
+3,103,"Two Line
+Noodles",Chinese,22.00,Weekday,5,25,18
+1,101,"Shake Shack, Inc.",American,12.50,Weekday,Not given,20,15
+4,104,Cafe Delta,Italian,10.00,Weekday
+5,105,Cafe Delta,Italian,10.00,Weekday,5,20,15,extra
+6,106,   ,Italian,10.00,Weekday,5,20,15
+7,107,Cafe Delta,,10.00,Weekday,5,20,15
+8,108,Cafe Delta,Italian,10.00,,5,20,15
+9,109,Cafe Delta,Italian,,Weekday,5,20,15
+10,110,Cafe Delta,Italian,10.00,Weekday,5,20,  
+11,111,Bad Cost,Thai,abc,Weekday,4,20,15
+12,112,NaN Cost,Thai,NaN,Weekday,4,20,15
+13,113,Inf Deliv,Thai,10.00,Weekday,4,20,Infinity
+
