@@ -6,7 +6,7 @@ import a2.model.AnalysisOutput.*
 // ai-assisted: #6 (E)
 
 /** finds expensive restaurants that deliver faster than average. */
-object TwoConditionsAnalysis extends Analysis[AnalysisOutput]: // ai-assisted: #7 (R)
+object TwoConditionsAnalysis extends Analysis[TwoConditionsResult]: // ai-assisted: #7 (R)
 
   override val name: String = "Q3"
   private val PercentileCut = 20
@@ -17,7 +17,7 @@ object TwoConditionsAnalysis extends Analysis[AnalysisOutput]: // ai-assisted: #
     * @param rows accepted order rows from the loader
     * @return matching restaurants wrapped in TwoConditionsResult
     */
-  override def run(rows: Seq[OrderRow]): AnalysisOutput =
+  override def run(rows: Seq[OrderRow]): TwoConditionsResult =
     if rows.isEmpty then TwoConditionsResult(List.empty)
     else 
       // group orders by restaurant name

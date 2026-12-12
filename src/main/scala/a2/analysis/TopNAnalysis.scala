@@ -4,7 +4,7 @@ import a2.model.*
 import a2.model.AnalysisOutput.*
 
 /** find the top 3 restaurants based on their total revenue. */
-object TopNAnalysis extends Analysis[AnalysisOutput]: // ai-assisted: #8 (R)
+object TopNAnalysis extends Analysis[TopNResult]: // ai-assisted: #8 (R)
 
   private val TopN = 3
 
@@ -15,7 +15,7 @@ object TopNAnalysis extends Analysis[AnalysisOutput]: // ai-assisted: #8 (R)
     * @param rows the list of order rows
     * @return the top 3 restaurants ranked by revenue
     */
-  override def run(rows: Seq[OrderRow]): AnalysisOutput =
+  override def run(rows: Seq[OrderRow]): TopNResult =
 
     val totals = rows.groupMapReduce(_.restaurantName)(_.costOfTheOrder)(_ + _)
 

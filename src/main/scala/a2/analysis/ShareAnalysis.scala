@@ -9,10 +9,10 @@ import a2.model.AnalysisOutput.*
   * Revenue is the sum of costOfTheOrder. Each cuisine's share is its revenue
   * divide, by all the cuisine's revenue, times 100.
   */
-object ShareAnalysis extends Analysis[AnalysisOutput]:
+object ShareAnalysis extends Analysis[GroupAggregateResult]:
 
     override val name: String = "Q2"
-    private val normalize = 100.0
+    private val PercentScale = 100.0
 
     // ai-assisted: #4 (R)
 
@@ -24,7 +24,7 @@ object ShareAnalysis extends Analysis[AnalysisOutput]:
     * @return one GroupValueRow(cuisine, share) per cuisine, sorted by cuisine
     *         name ascending, wrapped in a GroupAggregateResult
     */
-    override def run(rows: Seq[OrderRow]): AnalysisOutput = {
+    override def run(rows: Seq[OrderRow]): GroupAggregateResult = {
         val totalsByCuisine: Map[String, Double] =
             rows
             .groupMapReduce(_.cuisineType)(_.costOfTheOrder)(_ + _)
@@ -41,7 +41,7 @@ object ShareAnalysis extends Analysis[AnalysisOutput]:
             sorted.map((item) => {
             val name = item._1
             val money = item._2
-            val pct = money / total * normalize
+            val pct = money / total * PercentScale
             GroupValueRow(name, pct)
             })
         }
