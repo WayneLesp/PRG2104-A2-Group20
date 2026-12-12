@@ -1,0 +1,23 @@
+
+order_id,customer_id,restaurant_name,cuisine_type,cost_of_the_order,day_of_the_week,rating,food_preparation_time,delivery_time
+1,101,Alpha Grill,American,10.00,Weekday,5,20,30
+
+2,102,"Burger, Bar",American,15.00,Weekend,Not given,25,20
+3,103,"The ""Best"" Deli",Deli,8.25,Weekday,4,22,25
+4,104,"Two Line
+Noodles",Chinese,12.00,Weekend,3,30,15
+   
+5,105,Cafe Delta,Italian,30.00,Weekday,5,20
+6,106,Cafe Delta,Italian,30.00,Weekday,5,20,28,extra
+7,107,,Italian,9.00,Weekend,5,20,28
+8,108,Echo Sushi,   ,9.00,Weekend,5,20,28
+9,109,Echo Sushi,Japanese,,Weekend,5,20,28
+10,110,Echo Sushi,Japanese,abc,Weekend,5,20,28
+11,111,Echo Sushi,Japanese,NaN,Weekend,5,20,28
+12,112,Echo Sushi,Japanese,12.50,Weekend,5,20,Infinity
+13,113,Echo Sushi,Japanese, 12.50 ,Weekend,,,18
+1,101,Alpha Grill,American,10.00,Weekday,5,20,30
+10,110,Echo Sushi,Japanese,abc,Weekend,5,20,28
+1,101,Alpha Grill,American,10.00,Weekday,5, 20,30
+"14","114","Fig Tree","Italian","5.00","Weekend","Not given","21","24"
+

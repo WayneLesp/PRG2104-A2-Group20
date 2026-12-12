@@ -31,7 +31,7 @@ Food Systems Data Analytics with Scala 3 Collections (NYC Restaurants — Food O
 
 ## Q4 Interpretation
 
-> `<One-sentence interpretation of the Q4 Weekday → Weekend revenue change after running on data/dataset.csv>`
+> After running the program, weekend revenue increased by 150.98% compared to weekday revenue, this shows a significant increase in revenue during the weekends compared to weekdays.
 
 ## How to Run
 

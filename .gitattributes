@@ -1,0 +1,3 @@
+# Keep LF line endings so multi-line string literals in tests match on Windows checkouts
+* text=auto eol=lf
+*.csv text eol=lf

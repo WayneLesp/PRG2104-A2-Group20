@@ -1,0 +1,12 @@
+order_id,customer_id,restaurant_name,cuisine_type,cost_of_the_order,day_of_the_week,rating,food_preparation_time,delivery_time
+1,1,R01,Thai,50.00,Weekday,5,20,10
+2,1,R01,Thai,40.00,Weekend,5,20,20
+3,1,R02,Thai,44.00,Weekday,5,20,14
+4,1,R03,Thai,30.00,Weekday,5,20,12
+5,1,R04,Thai,28.00,Weekday,5,20,35
+6,1,R05,Thai,26.00,Weekday,5,20,22
+7,1,R06,Thai,24.00,Weekday,5,20,18
+8,1,R07,Thai,20.00,Weekday,5,20,30
+9,1,R08,Thai,18.00,Weekday,5,20,25
+10,1,R09,Thai,16.00,Weekday,5,20,16
+11,1,R10,Thai,10.00,Weekday,5,20,28

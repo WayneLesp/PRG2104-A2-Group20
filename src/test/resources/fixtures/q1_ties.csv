@@ -1,0 +1,6 @@
+order_id,customer_id,restaurant_name,cuisine_type,cost_of_the_order,day_of_the_week,rating,food_preparation_time,delivery_time
+1,1,Delta,Thai,10.004,Weekday,5,20,30
+2,1,Bravo,Thai,10.001,Weekday,5,20,30
+3,1,Charlie,Thai,10.01,Weekday,5,20,30
+4,1,Alpha,Thai,9.999,Weekday,5,20,30
+5,1,Echo,Thai,20.00,Weekday,5,20,30
