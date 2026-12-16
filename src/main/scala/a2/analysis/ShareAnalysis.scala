@@ -29,6 +29,18 @@ object ShareAnalysis extends Analysis[GroupAggregateResult]:
             rows
             .groupMapReduce(_.cuisineType)(_.costOfTheOrder)(_ + _)
 
+        fromTotals(totalsByCuisine)
+    }
+
+    /** Calculate the revenue share of every cuisine from precomputed totals.
+    *
+    * If the map is empty, or the total revenue is 0, then the result is empty.
+    *
+    * @param totalsByCuisine total revenue per cuisine
+    * @return one GroupValueRow(cuisine, share) per cuisine, sorted by cuisine
+    *         name ascending, wrapped in a GroupAggregateResult
+    */
+    def fromTotals(totalsByCuisine: Map[String, Double]): GroupAggregateResult = {
         // sum the total
         val total = totalsByCuisine.values.sum
 
@@ -47,4 +59,4 @@ object ShareAnalysis extends Analysis[GroupAggregateResult]:
         }
 
         GroupAggregateResult(revenue)
-        }
+    }
