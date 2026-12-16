@@ -8,9 +8,12 @@ import a2.report.ReportFormatter
   *
   * prints data quality, Q1 and Q2.
   */
+private val NanosPerMilli = 1_000_000L
+
 @main def analyseStream(args: String*): Unit = // ai-assisted: #11 (R)
   val path = if args.nonEmpty then args(0) else "data/dataset.csv"
   Console.err.println("Reading " + path)
+  val start = System.nanoTime()
 
   val loaded = OrderLoader.withRowIterator(path) { rows =>
     rows.foldLeft(StreamState.empty)(StreamState.step)
@@ -25,3 +28,5 @@ import a2.report.ReportFormatter
       val q2 = ShareAnalysis.fromTotals(state.cuisineTotals)
       val sections = List(("Q1", q1), ("Q2", q2))
       println(ReportFormatter.formatReport(state.quality, sections))
+      val end = System.nanoTime()
+      Console.err.println("Stream time: " + (end - start) / NanosPerMilli + " ms")
