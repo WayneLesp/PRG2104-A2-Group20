@@ -10,7 +10,7 @@ import a2.report.ReportFormatter
   */
 private val NanosPerMilli = 1_000_000L
 
-@main def analyseStream(args: String*): Unit = // ai-assisted: #11 (R)
+@main def analyseStream(args: String*): Unit = // ai-assisted: #11 (B)
   val path = if args.nonEmpty then args(0) else "data/dataset.csv"
   Console.err.println("Reading " + path)
   val start = System.nanoTime()

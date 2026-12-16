@@ -1,4 +1,4 @@
-# ai-assisted: #N (T)
+# ai-assisted: #12 (R)
 """Make a large benchmark CSV by repeating data/dataset.csv with fresh order_ids.
 
 Usage: py -3.14 make_big.py <dataset.csv> <out.csv> <copies>
