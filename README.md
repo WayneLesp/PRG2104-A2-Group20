@@ -31,7 +31,7 @@ Food Systems Data Analytics with Scala 3 Collections (NYC Restaurants — Food O
 
 ## Q4 Interpretation
 
-> After running the program, weekend revenue increased by 150.98% compared to weekday revenue, this shows a significant increase in revenue during the weekends compared to weekdays.
+> Running on `data/dataset.csv` shows that weekend NYC restaurant order revenue is **150.98% higher** than weekday revenue (`$22,392.60` across `1,351` weekend orders vs. `$8,922.22` across `547` weekday orders).
 
 ## How to Run
 
