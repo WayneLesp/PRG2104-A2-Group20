@@ -13,7 +13,7 @@ lazy val listSmallHeap = inputKey[Unit]("Run a2.analyse in a forked JVM with -Xm
 def smallHeapRun(mainClassName: String) = Def.inputTask {
   val args = Def.spaceDelimited("<csv file>").parsed
   val forkOptions = ForkOptions()
-    .withRunJVMOptions(Vector("-Xmx64m"))
+    .withRunJVMOptions(Vector("-Xmx64m", "-Dstdout.encoding=UTF-8"))
     .withWorkingDirectory(baseDirectory.value)
     .withOutputStrategy(OutputStrategy.StdoutOutput)
   new ForkRun(forkOptions)

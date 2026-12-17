@@ -37,8 +37,10 @@ class StreamStateSuite extends munit.FunSuite:
 
     // A untouched at 10.0; B was missing so it starts from 0.0: 0.0 + 2.0 = 2.0
     assertEquals(next.restaurantTotals, Map("A" -> 10.0, "B" -> 2.0))
+    // B was missing so it starts from (0.0, 0.0, 0) + (cost=2.0, delivery=20.0, count=1) = (2.0, 20.0, 1)
     assertEquals(next.restaurantStats("B"), (2.0, 20.0, 1))
     assertEquals(next.cuisineTotals, Map("Thai" -> 12.0)) // 10.0 + 2.0 = 12.0
+    // Weekday untouched at 10.0; Weekend was missing so it starts from 0.0: 0.0 + 2.0 = 2.0
     assertEquals(next.periodTotals, Map("Weekday" -> 10.0, "Weekend" -> 2.0))
   }
 
@@ -74,13 +76,18 @@ class StreamStateSuite extends munit.FunSuite:
       .withRowIterator(CleanSmallPath)(iter => iter.foldLeft(StreamState.empty)(StreamState.step))
       .fold(err => fail(err.message), identity)
 
+    // clean_small.csv has 9 valid rows and 0 malformed rows -> read=9, accepted=9, rejected=0
     assertEquals(state.quality, loaded.quality)
     assertEquals(state.quality, DataQuality(read = 9, accepted = 9, rejected = 0, 0, 0, 0, 0))
+    // Q1 sums: Noodle Palace=60.00; 3-way tie at 30.00 (Alpha Bistro=15+15, Shake Shack, Inc.=10+20, Zebra Cafe=12+18) -> top 3 drops Zebra Cafe
     val q1 = TopNAnalysis.fromTotals(state.restaurantTotals)
     assertEquals(q1, TopNAnalysis.run(loaded.rows))
     assertEquals(q1.rows.map(_.name), List("Noodle Palace", "Alpha Bistro", "Shake Shack, Inc."))
+    // Q2 grand total = 60+15+15+10+20+12+18+25+25 = 200.00 -> 5 cuisines summing to 100.00%
     assertEquals(ShareAnalysis.fromTotals(state.cuisineTotals), ShareAnalysis.run(loaded.rows))
+    // Q3: 6 restaurants -> k = ceil(0.20*6) = 2; mean(a2) = (30+10+20+20+24+16)/6 = 20.00 -> only Delta Grill (a1=25.00, a2=10.00 < 20.00)
     assertEquals(TwoConditionsAnalysis.fromAggregates(state.restaurantStats), TwoConditionsAnalysis.run(loaded.rows))
+    // Q4: Weekday = 12+18+25+25 = 80.00, Weekend = 60+15+15+10+20 = 120.00 -> Weekend change = (120-80)/80*100 = 50.00%
     assertEquals(PeriodChangeAnalysis.fromTotals(state.periodTotals), PeriodChangeAnalysis.run(loaded.rows))
   }
 

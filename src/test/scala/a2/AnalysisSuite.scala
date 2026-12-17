@@ -111,6 +111,26 @@ class AnalysisSuite extends munit.FunSuite:
     assertEqualsDouble(res.rows.head.a2, 15.00, 1e-9) // 15.00
   }
 
+  test("Q3 TwoConditionsAnalysis breaks ties on a1 after rounding to 2 decimal places") {
+    val rows = List(
+      OrderRow("1", "1", "TopOne", "Thai", 50.00, "Weekday", "5", "20", 10.0),
+      OrderRow("2", "2", "AlphaTie", "Thai", 19.999, "Weekday", "5", "20", 12.0),
+      OrderRow("3", "3", "BravoTie", "Thai", 20.001, "Weekday", "5", "20", 12.0),
+      OrderRow("4", "4", "CharlieTie", "Thai", 20.004, "Weekday", "5", "20", 12.0),
+      OrderRow("5", "5", "Slow1", "Thai", 10.00, "Weekday", "5", "20", 37.0),
+      OrderRow("6", "6", "Slow2", "Thai", 10.00, "Weekday", "5", "20", 37.0)
+    )
+    val res = TwoConditionsAnalysis.run(rows)
+    // 6 restaurants -> k = ceil(0.20 * 6) = 2: #1 is TopOne (a1=50.00)
+    // At 2 dp, AlphaTie (19.999->20.00), BravoTie (20.001->20.00), and CharlieTie (20.004->20.00) tie -> alphabetical picks AlphaTie
+    // Overall mean(a2) = (10 + 12 + 12 + 12 + 37 + 37) / 6 = 120 / 6 = 20.00; TopOne (10 < 20) and AlphaTie (12 < 20) both pass
+    assertEquals(res.rows.map(_.name), List("TopOne", "AlphaTie"))
+    assertEqualsDouble(res.rows(0).a1, 50.00, 1e-9)  // 50.00 / 1 = 50.00
+    assertEqualsDouble(res.rows(0).a2, 10.00, 1e-9)  // 10.0 / 1 = 10.00
+    assertEqualsDouble(res.rows(1).a1, 19.999, 1e-9) // 19.999 / 1 = 19.999 (rounds to 20.00 at 2 dp)
+    assertEqualsDouble(res.rows(1).a2, 12.00, 1e-9)  // 12.0 / 1 = 12.00
+  }
+
   test("Q4 PeriodChangeAnalysis computes percentage change and handles zero previous period as n/a") {
     val cleanRows = loadRows(CleanSmallPath)
     val cleanRes  = PeriodChangeAnalysis.run(cleanRows)
@@ -139,7 +159,9 @@ class AnalysisSuite extends munit.FunSuite:
     val sections    = AnalysisRegistry.all.map(a => a.name -> a.run(cleanResult.rows))
     val formatted   = ReportFormatter.formatReport(cleanResult.quality, sections)
 
-    // Hand-checked formatted output combining all 5 sections on clean_small.csv
+    // Hand-checked clean_small.csv summary: 9 valid rows (0 rejected); Q1 top 3 = 60.00, 30.00, 30.00;
+    // Q2 shares out of 200.00 = 30.00, 30.00, 15.00, 12.50, 12.50; Q3 = Delta Grill (25.00, 10.00 < 20.00);
+    // Q4 = Weekend (120 - 80) / 80 * 100 = 50.00
     val expected =
       """== DATA QUALITY ==
         |read|9
@@ -166,8 +188,9 @@ class AnalysisSuite extends munit.FunSuite:
     assertEquals(formatted, expected)
 
     val emptyRows = loadRows(HeaderOnlyPath)
+    // header_only.csv has 0 data rows after the header -> empty list
     assertEquals(emptyRows, Nil)
-    // Every analysis returns an empty output on 0 rows without throwing
+    // With 0 rows, every analysis produces an empty result list without throwing
     val emptyOutputs = AnalysisRegistry.all.map(_.run(emptyRows))
     assertEquals(
       emptyOutputs,
@@ -182,8 +205,8 @@ class AnalysisSuite extends munit.FunSuite:
 
   test("a fifth analysis with a new AnalysisOutput shape formats without editing ReportFormatter") {
     final case class OrderCountResult(count: Int) extends AnalysisOutput:
-      override def formatLines(formatNumber: Double => String): List[String] =
-        List(s"total_orders|$count")
+      override def outputRows: List[List[OutputField]] =
+        List(List(OutputField.Text("total_orders"), OutputField.Whole(count)))
 
     val fifthAnalysis: Analysis[OrderCountResult] = new Analysis[OrderCountResult]:
       override val name: String = "Q5"
@@ -193,5 +216,6 @@ class AnalysisSuite extends munit.FunSuite:
     val allWithFifth: List[Analysis[AnalysisOutput]] = AnalysisRegistry.all :+ fifthAnalysis
     val sections = allWithFifth.map(a => a.name -> a.run(rows))
     val q5Section = ReportFormatter.formatAnalysis(sections.last._1, sections.last._2)
+    // clean_small.csv has 9 accepted rows -> count = 9, joined by ReportFormatter as "total_orders|9"
     assertEquals(q5Section, "== Q5 ==\ntotal_orders|9")
   }

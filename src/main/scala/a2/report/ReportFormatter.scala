@@ -40,9 +40,16 @@ object ReportFormatter:
     )
     lines.mkString("\n")
 
+  private def formatField(field: OutputField): String =
+    field match
+      case OutputField.Text(value)    => value
+      case OutputField.Whole(value)   => value.toString
+      case OutputField.Decimal(value) => formatNumber(value)
+      case OutputField.Missing        => "n/a"
+
   /** Formats a single analytical section (e.g. `== Q1 ==`..`== Q4 ==`).
     *
-    * Delegates body-line rendering to [[AnalysisOutput.formatLines]] so new
+    * Renders each [[OutputField]] value and joins fields with `|`, so new
     * analysis output shapes do not require modifying this formatter.
     *
     * @param sectionName header label without `==` delimiters (e.g. `"Q1"`)
@@ -50,7 +57,7 @@ object ReportFormatter:
     * @return formatted section string
     */
   def formatAnalysis(sectionName: String, output: AnalysisOutput): String =
-    val bodyLines = output.formatLines(formatNumber)
+    val bodyLines = output.outputRows.map(_.map(formatField).mkString("|"))
     (s"== $sectionName ==" :: bodyLines).mkString("\n")
 
   /** Formats the complete five-section report for standard output.

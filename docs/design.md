@@ -8,10 +8,10 @@ Distinction Challenge: **D3 — Single-Pass Streaming**
 ## 1. Layered Package Structure
 One-way dependencies keep responsibilities isolated and prevent layer leaks:
 
-- `a2.model` — Pure immutable domain types (`OrderRow`, `ParseError` ADT covering file, header, and row errors, `DataQuality`, open `AnalysisOutput` trait) and the `Analysis[+R]` trait. Imports no other `a2` packages.
+- `a2.model` — Pure immutable domain types (`OrderRow`, `ParseError` ADT covering file, header, and row errors, `DataQuality`, `OutputField` ADT, open `AnalysisOutput` trait) and the `Analysis[+R]` trait. Imports no other `a2` packages.
 - `a2.io` — RFC 4180 CSV reader/parser (`CsvParser`, `OrderLoader`) using `scala.io.Source` wrapped in `scala.util.Using`. Returns `Either[ParseError, ...]` for file/header errors and `Either[ParseError.RowError, OrderRow]` per row. Imports `a2.model`.
 - `a2.analysis` — Q1–Q4 `Analysis` implementations, reusable generic helpers (`Stats`), and the D3 single-pass streaming engine (`StreamState`). Imports `a2.model` only (never `a2.io` or `a2.report`).
-- `a2.report` — Pure formatting for `== DATA QUALITY ==` and analysis sections (2 dp numbers, `|` separators), delegating section body lines to `AnalysisOutput.formatLines`. Imports `a2.model`.
+- `a2.report` — Pure formatting for `== DATA QUALITY ==` and analysis sections (2 dp numbers, `"n/a"` labels, `|` separators), rendering plain `OutputField` rows from `AnalysisOutput.outputRows`. Imports `a2.model`.
 - `a2.Main`, `a2.StreamMain`, `a2.CliRunner` — Thin entrypoints sharing `CliRunner` for path resolution, timing, error reporting, and report output.
 
 ## 2. Core Data Model & `ParseError` ADT (`a2.model`)
@@ -41,7 +41,7 @@ Columns not named in `submission.json` (e.g. `rating`, which contains `"Not give
 
 ## 3. Polymorphism & Generic Helpers
 - **Subtype polymorphism & covariance:**
-  `trait Analysis[+R]` defines `val name: String` and `def run(rows: Seq[OrderRow]): R`. Each of Q1–Q4 produces a subtype of the open `trait AnalysisOutput` (which defines `formatLines(formatNumber: Double => String): List[String]`), allowing `Main` to hold `List[Analysis[AnalysisOutput]]` and run all analyses polymorphically. Adding a fifth analysis with any output shape requires only one new file and one entry in `AnalysisRegistry.all`—neither `AnalysisOutput` nor `ReportFormatter` needs to be edited.
+  `trait Analysis[+R]` defines `val name: String` and `def run(rows: Seq[OrderRow]): R`. Each of Q1–Q4 produces a subtype of the open `trait AnalysisOutput` (which returns plain typed values via `outputRows: List[List[OutputField]]`, keeping all string formatting in `a2.report`), allowing `Main` to hold `List[Analysis[AnalysisOutput]]` and run all analyses polymorphically. Adding a fifth analysis with any output shape requires only one new file and one entry in `AnalysisRegistry.all`—neither `AnalysisOutput` nor `ReportFormatter` needs to be edited.
 - **Parametric polymorphism:**
   `a2.analysis.Stats` provides reusable generic helpers with context bounds, including `topN[A, K: Ordering](xs: Seq[A], n: Int)(key: A => K): Seq[A]`, `meanBy[A](xs: Seq[A])(f: A => Double): Double`, `sumBy[A, K](xs: Seq[A])(key: A => K)(value: A => Double): Map[K, Double]`, and `round2dp(value: Double): BigDecimal`, shared across Q1–Q4.
 
