@@ -30,7 +30,7 @@ object StreamState:
     *
     * @param state the state so far
     * @param item  if the row is rejected (left) or accepted (right)
-    * @return return stats
+    * @return return the updated streamstate
     */
   def step(state: StreamState, item: Either[ParseError, OrderRow]): StreamState =
     item match

@@ -1,7 +1,11 @@
 # ai-assisted: #12 (R)
 """Make a large benchmark CSV by repeating data/dataset.csv with fresh order_ids.
 
-Usage: py -3.14 make_big.py <dataset.csv> <out.csv> <copies>
+Usage (from the project folder):
+    python bench/make_big.py <dataset.csv> <out.csv> <copies>
+Files used for the D3 benchmark (1,898 rows per copy):
+    python bench/make_big.py data/dataset.csv bench/big_300k.csv 158
+    python bench/make_big.py data/dataset.csv bench/big_500k.csv 264
 Each copy rewrites the first field (order_id) so no row is an exact duplicate.
 """
 import sys
