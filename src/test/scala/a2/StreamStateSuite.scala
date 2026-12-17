@@ -7,7 +7,9 @@ import a2.model.*
 /** D3 tests for the single-pass StreamState fold. */
 class StreamStateSuite extends munit.FunSuite:
 
+  private val CleanSmallPath = "src/test/resources/fixtures/clean_small.csv"
   private val MessySmallPath = "src/test/resources/fixtures/messy_small.csv"
+  private val DatasetPath    = "data/dataset.csv"
 
   private def row(restaurant: String, cuisine: String, cost: Double): OrderRow =
     OrderRow("1", "101", restaurant, cuisine, cost, "Weekday", "5", "20", 15.0)
@@ -54,6 +56,35 @@ class StreamStateSuite extends munit.FunSuite:
 
     // stream result must equal the List version: 14 read, 3 accepted, 11 rejected, same Q1 and Q2
     assertEquals(state.quality, loaded.quality)
+    assertEquals(TopNAnalysis.fromTotals(state.restaurantTotals), TopNAnalysis.run(loaded.rows))
+    assertEquals(ShareAnalysis.fromTotals(state.cuisineTotals), ShareAnalysis.run(loaded.rows))
+  }
+
+  test("streaming clean_small.csv matches list version on Data Quality, Q1 tie-break, and Q2 shares") {
+    val loaded = OrderLoader.load(CleanSmallPath).fold(err => fail(err), identity)
+    val state = OrderLoader
+      .withRowIterator(CleanSmallPath)(iter => iter.foldLeft(StreamState.empty)(StreamState.step))
+      .fold(err => fail(err), identity)
+
+    // 9 read, 9 accepted, 0 rejected; Q1 top 3 cuts off Zebra Cafe (3-way tie at 30.00 -> Alpha Bistro, Shake Shack, Inc.)
+    assertEquals(state.quality, loaded.quality)
+    assertEquals(state.quality, DataQuality(read = 9, accepted = 9, rejected = 0, 0, 0, 0, 0))
+    val q1 = TopNAnalysis.fromTotals(state.restaurantTotals)
+    assertEquals(q1, TopNAnalysis.run(loaded.rows))
+    assertEquals(q1.rows.map(_.name), List("Noodle Palace", "Alpha Bistro", "Shake Shack, Inc."))
+    // Q2 grand total = 200.00 -> 5 cuisines summing to 100.00%
+    assertEquals(ShareAnalysis.fromTotals(state.cuisineTotals), ShareAnalysis.run(loaded.rows))
+  }
+
+  test("streaming data/dataset.csv matches list version on Data Quality, Q1, and Q2") {
+    val loaded = OrderLoader.load(DatasetPath).fold(err => fail(err), identity)
+    val state = OrderLoader
+      .withRowIterator(DatasetPath)(iter => iter.foldLeft(StreamState.empty)(StreamState.step))
+      .fold(err => fail(err), identity)
+
+    // Full dataset: 1,898 read, 1,898 accepted, 0 rejected; top 3 = Shake Shack, The Meatball Shop, Blue Ribbon Sushi
+    assertEquals(state.quality, loaded.quality)
+    assertEquals(state.quality.accepted, 1898)
     assertEquals(TopNAnalysis.fromTotals(state.restaurantTotals), TopNAnalysis.run(loaded.rows))
     assertEquals(ShareAnalysis.fromTotals(state.cuisineTotals), ShareAnalysis.run(loaded.rows))
   }

@@ -93,6 +93,24 @@ class AnalysisSuite extends munit.FunSuite:
     assertEqualsDouble(res.rows(1).a2, 14.00, 1e-9) // 14.00
   }
 
+  test("Q3 TwoConditionsAnalysis uses strict < comparison when a top-20% restaurant equals the delivery threshold") {
+    val rows = List(
+      OrderRow("1", "1", "FastTop", "Thai", 50.00, "Weekday", "5", "20", 15.0),
+      OrderRow("2", "2", "TieTop", "Thai", 40.00, "Weekday", "5", "20", 20.0),
+      OrderRow("3", "3", "Rest3", "Thai", 10.00, "Weekday", "5", "20", 20.0),
+      OrderRow("4", "4", "Rest4", "Thai", 10.00, "Weekday", "5", "20", 20.0),
+      OrderRow("5", "5", "Rest5", "Thai", 10.00, "Weekday", "5", "20", 20.0),
+      OrderRow("6", "6", "Rest6", "Thai", 10.00, "Weekday", "5", "20", 25.0)
+    )
+    val res = TwoConditionsAnalysis.run(rows)
+    // 6 restaurants -> k = ceil(0.20 * 6) = 2: FastTop (a1=50, a2=15) and TieTop (a1=40, a2=20)
+    // Overall mean(a2) = (15 + 20 + 20 + 20 + 20 + 25) / 6 = 120 / 6 = 20.00
+    // Strict < keeps FastTop (15 < 20) and excludes TieTop (20 == 20)
+    assertEquals(res.rows.map(_.name), List("FastTop"))
+    assertEqualsDouble(res.rows.head.a1, 50.00, 1e-9) // 50.00
+    assertEqualsDouble(res.rows.head.a2, 15.00, 1e-9) // 15.00
+  }
+
   test("Q4 PeriodChangeAnalysis computes percentage change and handles zero previous period as n/a") {
     val cleanRows = loadRows(CleanSmallPath)
     val cleanRes  = PeriodChangeAnalysis.run(cleanRows)

@@ -116,3 +116,18 @@ class OrderLoaderSuite extends munit.FunSuite:
         |Weekend|0.00""".stripMargin
     assertEquals(report, expected)
   }
+
+  test("OrderLoader rejects CSV headers missing required columns and handles empty input safely") {
+    val badHeader = Iterator("order_id,restaurant_name,cuisine_type,day_of_the_week")
+    val missingRes = OrderLoader.loadFromLines(badHeader)
+    // Required columns cost_of_the_order and delivery_time are absent -> Left(error message)
+    assert(missingRes.isLeft)
+    val errMsg = missingRes.left.getOrElse(fail("Expected Left"))
+    assert(errMsg.contains("cost_of_the_order"))
+    assert(errMsg.contains("delivery_time"))
+
+    // 0 lines -> empty LoadResult with all DataQuality counts at 0
+    val emptyRes = OrderLoader.loadFromLines(Iterator.empty)
+    assertEquals(emptyRes, Right(LoadResult(Nil, Nil, DataQuality.empty)))
+  }
+

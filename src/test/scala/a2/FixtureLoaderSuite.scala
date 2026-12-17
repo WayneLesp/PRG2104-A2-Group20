@@ -6,9 +6,10 @@ import a2.model.*
 /** Fixture-based loader and data-quality tests for Group 20 (Dataset #4). */
 class FixtureLoaderSuite extends munit.FunSuite:
 
-  private val CleanSmallPath  = "src/test/resources/fixtures/clean_small.csv"
-  private val MessySmallPath  = "src/test/resources/fixtures/messy_small.csv"
-  private val Q4ZeroPrevPath  = "src/test/resources/fixtures/q4_zero_prev.csv"
+  private val CleanSmallPath = "src/test/resources/fixtures/clean_small.csv"
+  private val MessySmallPath = "src/test/resources/fixtures/messy_small.csv"
+  private val MessyPath      = "src/test/resources/fixtures/messy.csv"
+  private val Q4ZeroPrevPath = "src/test/resources/fixtures/q4_zero_prev.csv"
 
   test("clean_small.csv loads all 9 valid rows including quoted commas and Not given ratings") {
     val result = OrderLoader.load(CleanSmallPath).fold(err => fail(err), identity)
@@ -106,3 +107,32 @@ class FixtureLoaderSuite extends munit.FunSuite:
     assertEquals(cleanCounts, Right((9, 0)))
     assertEquals(messyCounts, Right((3, 11)))
   }
+
+  test("messy.csv handles leading blank line, quoted numbers, whitespace padding, and malformed-row duplicates") {
+    val result = OrderLoader.load(MessyPath).fold(err => fail(err), identity)
+
+    // 4 blank lines skipped (including line 1 before header); 17 records -> 7 accepted, 10 rejected (2+3+4+1)
+    assertEquals(result.quality, DataQuality(read = 17, accepted = 7, rejected = 10, 2, 3, 4, 1))
+    assertEquals(
+      result.rows.map(_.restaurantName),
+      List("Alpha Grill", "Burger, Bar", "The \"Best\" Deli", "Two Line\nNoodles", "Echo Sushi", "Alpha Grill", "Fig Tree")
+    )
+    // Line 18 has " 12.50 " (trimmed to 12.50); line 22 has all fields quoted ("5.00")
+    assertEqualsDouble(result.rows(4).costOfTheOrder, 12.50, 1e-9)
+    assertEqualsDouble(result.rows(6).costOfTheOrder, 5.00, 1e-9)
+    // Line 19 is an exact duplicate of accepted line 3; line 20 repeats malformed line 15 so stays BadNumber
+    val expectedErrors: List[ParseError] = List(
+      ParseError.WrongColumnCount(10, expected = 9, actual = 8),
+      ParseError.WrongColumnCount(11, expected = 9, actual = 10),
+      ParseError.MissingField(12, "restaurant_name"),
+      ParseError.MissingField(13, "cuisine_type"),
+      ParseError.MissingField(14, "cost_of_the_order"),
+      ParseError.BadNumber(15, "cost_of_the_order", "abc"),
+      ParseError.BadNumber(16, "cost_of_the_order", "NaN"),
+      ParseError.BadNumber(17, "delivery_time", "Infinity"),
+      ParseError.DuplicateRow(19),
+      ParseError.BadNumber(20, "cost_of_the_order", "abc")
+    )
+    assertEquals(result.errors, expectedErrors)
+  }
+

@@ -29,8 +29,8 @@ object StreamState:
   /** Returns the next state after one loader result.
     *
     * @param state the state so far
-    * @param item  if the row is rejected (left) or accepted (right)
-    * @return return the updated streamstate
+    * @param item  rejected error (`Left`) or accepted row (`Right`)
+    * @return the updated [[StreamState]]
     */
   def step(state: StreamState, item: Either[ParseError, OrderRow]): StreamState =
     item match

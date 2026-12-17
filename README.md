@@ -45,8 +45,15 @@ sbt "run data/dataset.csv"
 sbt "run path/to/file.csv"
 ```
 
+### Distinction Challenge (D3 — Single-Pass Streaming under `-Xmx64m`)
+```bash
+sbt "streamSmallHeap data/dataset.csv"
+```
+See `docs/distinction.md` for design choices, heap limits, and benchmark results.
+
 ### Compile & Test
 ```bash
 sbt clean compile
 sbt test
 ```
+
