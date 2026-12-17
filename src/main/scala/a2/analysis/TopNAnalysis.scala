@@ -19,6 +19,15 @@ object TopNAnalysis extends Analysis[TopNResult]: // ai-assisted: #8 (R)
 
     val totals = rows.groupMapReduce(_.restaurantName)(_.costOfTheOrder)(_ + _)
 
+    fromTotals(totals)
+
+  /** ranks restaurants by revenue totals and returns the top 3.
+    *
+    * @param totals total revenue per restaurant
+    * @return the top 3 restaurants ranked by revenue
+    */
+  def fromTotals(totals: Map[String, Double]): TopNResult =
+
     val topRows = Stats.topN(totals.toList, TopN) {
       case (name, total) => (-BigDecimal(total).setScale(2, BigDecimal.RoundingMode.HALF_UP), name) // ai-assisted: #10 (R)
     }
