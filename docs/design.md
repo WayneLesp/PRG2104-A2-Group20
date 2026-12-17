@@ -24,18 +24,24 @@ final case class OrderRow(
   costOfTheOrder: Double,
   dayOfTheWeek: String,
   rating: String,
-  foodPreparationTime: Double,
+  foodPreparationTime: String,
   deliveryTime: Double
 )
 
 sealed trait ParseError:
-  def lineNumber: Int
+  def message: String
 
 object ParseError:
-  final case class WrongColumnCount(lineNumber: Int, expected: Int, actual: Int) extends ParseError
-  final case class MissingField(lineNumber: Int, column: String)                 extends ParseError
-  final case class BadNumber(lineNumber: Int, column: String, raw: String)       extends ParseError
-  final case class DuplicateRow(lineNumber: Int)                                 extends ParseError
+  final case class FileError(path: String, reason: String)          extends ParseError
+  final case class MissingHeaderColumns(missing: List[String])      extends ParseError
+
+  sealed trait RowError extends ParseError:
+    def lineNumber: Int
+
+  final case class WrongColumnCount(lineNumber: Int, expected: Int, actual: Int) extends RowError
+  final case class MissingField(lineNumber: Int, column: String)                 extends RowError
+  final case class BadNumber(lineNumber: Int, column: String, raw: String)       extends RowError
+  final case class DuplicateRow(lineNumber: Int)                                 extends RowError
 ```
 Columns not named in `submission.json` (e.g. `rating`, which contains `"Not given"`) are retained as raw text and not parsed as numbers, matching the specification.
 
