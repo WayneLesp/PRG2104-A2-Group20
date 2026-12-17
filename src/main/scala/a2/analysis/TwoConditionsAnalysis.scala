@@ -6,11 +6,10 @@ import a2.model.AnalysisOutput.*
 // ai-assisted: #6 (E)
 
 /** finds expensive restaurants that deliver faster than average. */
-object TwoConditionsAnalysis extends Analysis[TwoConditionsResult]: // ai-assisted: #7 (R)
+object TwoConditionsAnalysis extends StreamableAnalysis[TwoConditionsResult]: // ai-assisted: #7 (R)
 
   override val name: String = "Q3"
   private val PercentileCut = 20
-  private val PercentScale = 100
 
   /** returns top 20% expensive restaurants that deliver faster than average.
     *
@@ -18,13 +17,14 @@ object TwoConditionsAnalysis extends Analysis[TwoConditionsResult]: // ai-assist
     * @return matching restaurants wrapped in TwoConditionsResult
     */
   override def run(rows: Seq[OrderRow]): TwoConditionsResult =
-    if rows.isEmpty then TwoConditionsResult(List.empty)
-    else
-      // single pass over rows to accumulate (costSum, deliverySum, count) per restaurant
-      val statsByRestaurant = rows.groupMapReduce(_.restaurantName)(r => (r.costOfTheOrder, r.deliveryTime, 1)) {
-        case ((c1, d1, n1), (c2, d2, n2)) => (c1 + c2, d1 + d2, n1 + n2)
-      }
-      fromAggregates(statsByRestaurant)
+    // single pass over rows to accumulate (costSum, deliverySum, count) per restaurant
+    val statsByRestaurant = rows.groupMapReduce(_.restaurantName)(r => (r.costOfTheOrder, r.deliveryTime, 1)) {
+      case ((c1, d1, n1), (c2, d2, n2)) => (c1 + c2, d1 + d2, n1 + n2)
+    }
+    fromAggregates(statsByRestaurant)
+
+  override def runStream(state: StreamState): TwoConditionsResult =
+    fromAggregates(state.restaurantStats)
 
   /** Computes Q3 from pre-accumulated `(costSum, deliverySum, count)` per restaurant.
     *
@@ -41,7 +41,8 @@ object TwoConditionsAnalysis extends Analysis[TwoConditionsResult]: // ai-assist
 
       // round up 20% of restaurants
       val numRest = perRestaurant.size
-      val k = (numRest * PercentileCut + PercentScale - 1) / PercentScale
+      val denom   = Stats.PercentScale.toInt
+      val k       = (numRest * PercentileCut + denom - 1) / denom
 
       // sort a1 (descending, rounded to 2 dp) and name (ascending), then take k
       val topRows = Stats.topN(perRestaurant, k) { r =>

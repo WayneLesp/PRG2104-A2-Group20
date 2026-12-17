@@ -81,13 +81,14 @@ object OrderLoader:
       val (_, headerRaw) = recordIter.next()
       val headerFields   = CsvParser.parseRecord(headerRaw).map(_.trim)
       buildSchema(headerFields).map { schema =>
-        Iterator.unfold(Set.empty[String]) { seenAccepted =>
+        Iterator.unfold(Set.empty[Long]) { seenFingerprints =>
           if !recordIter.hasNext then None
           else
             val (lineNum, rawRecord) = recordIter.next()
-            validateRecord(lineNum, rawRecord, schema, seenAccepted) match
-              case Right(row) => Some((Right(row), seenAccepted + rawRecord))
-              case Left(err)  => Some((Left(err), seenAccepted))
+            val fingerprint          = rowFingerprint(rawRecord)
+            validateRecord(lineNum, rawRecord, fingerprint, schema, seenFingerprints) match
+              case Right(row) => Some((Right(row), seenFingerprints + fingerprint))
+              case Left(err)  => Some((Left(err), seenFingerprints))
         }
       }
 
@@ -126,8 +127,9 @@ object OrderLoader:
   private def validateRecord(
     lineNum: Int,
     rawRecord: String,
+    fingerprint: Long,
     schema: HeaderSchema,
-    seenAccepted: Set[String]
+    seenFingerprints: Set[Long]
   ): Either[ParseError.RowError, OrderRow] =
     val fields = CsvParser.parseRecord(rawRecord)
     if fields.length != schema.expectedCols then
@@ -139,7 +141,7 @@ object OrderLoader:
           for
             cost         <- parseNumericField(lineNum, OrderRow.CostOfTheOrder, fields(schema.costIdx))
             deliveryTime <- parseNumericField(lineNum, OrderRow.DeliveryTime, fields(schema.deliveryTimeIdx))
-            _            <- checkDuplicate(lineNum, rawRecord, seenAccepted)
+            _            <- checkDuplicate(lineNum, fingerprint, seenFingerprints)
           yield OrderRow(
             orderId = optionalField(fields, schema.orderIdIdx),
             customerId = optionalField(fields, schema.customerIdIdx),
@@ -164,16 +166,22 @@ object OrderLoader:
 
   private def parseNumericField(lineNum: Int, column: String, raw: String): Either[ParseError.RowError, Double] =
     raw.trim.toDoubleOption
-      .filter(d => java.lang.Double.isFinite(d))
+      .filter(d => !d.isNaN && !d.isInfinite)
       .toRight(ParseError.BadNumber(lineNum, column, raw))
 
   private def checkDuplicate(
     lineNum: Int,
-    rawRecord: String,
-    seenAccepted: Set[String]
+    fingerprint: Long,
+    seenFingerprints: Set[Long]
   ): Either[ParseError.RowError, Unit] =
-    if seenAccepted.contains(rawRecord) then Left(ParseError.DuplicateRow(lineNum))
+    if seenFingerprints.contains(fingerprint) then Left(ParseError.DuplicateRow(lineNum))
     else Right(())
+
+  private val FnvOffsetBasis: Long = 0xcbf29ce484222325L
+  private val FnvPrime: Long       = 0x100000001b3L
+
+  private def rowFingerprint(rawRecord: String): Long =
+    rawRecord.foldLeft(FnvOffsetBasis)((h, ch) => (h ^ ch.toLong) * FnvPrime)
 
   private def optionalField(fields: Vector[String], idxOpt: Option[Int]): String =
     idxOpt.flatMap(fields.lift).getOrElse("")

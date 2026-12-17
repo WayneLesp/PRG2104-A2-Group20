@@ -43,7 +43,7 @@ Columns not named in `submission.json` (e.g. `rating`, which contains `"Not give
 - **Subtype polymorphism & covariance:**
   `trait Analysis[+R]` defines `val name: String` and `def run(rows: Seq[OrderRow]): R`. Each of Q1–Q4 produces a subtype of the open `trait AnalysisOutput` (which returns plain typed values via `outputRows: List[List[OutputField]]`, keeping all string formatting in `a2.report`), allowing `Main` to hold `List[Analysis[AnalysisOutput]]` and run all analyses polymorphically. Adding a fifth analysis with any output shape requires only one new file and one entry in `AnalysisRegistry.all`—neither `AnalysisOutput` nor `ReportFormatter` needs to be edited.
 - **Parametric polymorphism:**
-  `a2.analysis.Stats` provides reusable generic helpers with context bounds, including `topN[A, K: Ordering](xs: Seq[A], n: Int)(key: A => K): Seq[A]`, `meanBy[A](xs: Seq[A])(f: A => Double): Double`, `sumBy[A, K](xs: Seq[A])(key: A => K)(value: A => Double): Map[K, Double]`, and `round2dp(value: Double): BigDecimal`, shared across Q1–Q4.
+  `a2.analysis.Stats` provides reusable generic helpers with context bounds—`topN[A, K: Ordering](xs: Seq[A], n: Int)(key: A => K): Seq[A]`, `sumBy[A, K](xs: Seq[A])(key: A => K)(value: A => Double): Map[K, Double]`, `round2dp(value: Double): BigDecimal`, and `PercentScale` shared across Q1–Q4, plus `meanBy[A](xs: Seq[A])(f: A => Double): Double` used by Q3.
 
 ## 4. Analytical Questions (Group 20)
 - **Q1 (Top-3):** Group by `restaurant_name`, sum `cost_of_the_order`, top 3 descending (ties at 2 dp by name ascending).
@@ -52,4 +52,4 @@ Columns not named in `submission.json` (e.g. `rating`, which contains `"Not give
 - **Q4 (Change):** Sum `cost_of_the_order` per `day_of_the_week` (sorted as text: `Weekday`, `Weekend`) and report percentage change from the previous period.
 
 ## 5. Distinction Challenge — D3 (Single-Pass Streaming)
-We implemented a streaming entrypoint (`a2.StreamMain`) that reads `data/dataset.csv` lazily via `Iterator` inside `Using` without calling `.toList`. A single `foldLeft` over an immutable accumulator (`StreamState`) tracks data-quality counts and per-key running aggregates for all four analyses (`Q1`–`Q4`) simultaneously. Runtime benchmarks and `-Xmx64m` heap tests against the `List`-based pipeline are documented in `docs/distinction.md`.
+We implemented a streaming entrypoint (`a2.StreamMain`) that reads `data/dataset.csv` lazily via `Iterator` inside `Using` without calling `.toList`. A single `foldLeft` over an immutable accumulator (`StreamState`) tracks data-quality counts and per-key running aggregates for all four analyses (`Q1`–`Q4`) simultaneously, and executes `AnalysisRegistry.all` polymorphically via `StreamableAnalysis.runStream`. Runtime benchmarks and `-Xmx64m` heap tests against the `List`-based pipeline are documented in `docs/distinction.md`.

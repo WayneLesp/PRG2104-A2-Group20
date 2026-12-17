@@ -27,21 +27,24 @@ final case class OrderRow(
 
 /** Column header constants and submission.json column groups for dataset #4. */
 object OrderRow:
+  /** Header name for the order identifier column. */
   val OrderId: String             = "order_id"
+  /** Header name for the customer identifier column. */
   val CustomerId: String          = "customer_id"
+  /** Header name for the restaurant name column (Q1/Q3 key). */
   val RestaurantName: String      = "restaurant_name"
+  /** Header name for the cuisine category column (Q2 key). */
   val CuisineType: String         = "cuisine_type"
+  /** Header name for the order cost column (Q1–Q4 numeric metric). */
   val CostOfTheOrder: String      = "cost_of_the_order"
+  /** Header name for the day-of-week period column (Q4 key). */
   val DayOfTheWeek: String        = "day_of_the_week"
+  /** Header name for the customer rating column. */
   val Rating: String              = "rating"
+  /** Header name for the food preparation time column. */
   val FoodPreparationTime: String = "food_preparation_time"
+  /** Header name for the delivery time column (Q3 numeric metric). */
   val DeliveryTime: String        = "delivery_time"
-
-  /** Columns listed in submission.json that must parse as finite Doubles. */
-  val NumericColumns: Set[String] = Set(
-    CostOfTheOrder,
-    DeliveryTime
-  )
 
   /** All columns named in submission.json (non-empty after trimming). */
   val RequiredColumns: Set[String] = Set(

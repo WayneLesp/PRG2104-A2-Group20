@@ -48,54 +48,39 @@ object CsvParser:
 
     Iterator.unfold(0)(lineNum => readNext(lineNum, 0, Nil, inQuotes = false))
 
+  private enum FieldState:
+    case StartOfField, Unquoted, InQuotes, AfterClosingQuote
+
   /** Parses a single logical RFC 4180 CSV record into its unescaped field values.
     *
     * @param record raw record text (possibly containing embedded `\n` inside quotes)
     * @return vector of field values in column order
     */
   def parseRecord(record: String): Vector[String] =
-    @tailrec
-    def skipToCommaOrEnd(pos: Int): Int =
-      if pos >= record.length || record.charAt(pos) == ',' then pos
-      else skipToCommaOrEnd(pos + 1)
+    val (fieldsRev, currentRev, _) =
+      record.foldLeft((List.empty[String], List.empty[Char], FieldState.StartOfField)) {
+        case ((fields, cur, FieldState.StartOfField), '"') =>
+          (fields, cur, FieldState.InQuotes)
+        case ((fields, cur, FieldState.StartOfField), ',') =>
+          ("" :: fields, Nil, FieldState.StartOfField)
+        case ((fields, cur, FieldState.StartOfField), ch) =>
+          (fields, ch :: cur, FieldState.Unquoted)
+        case ((fields, cur, FieldState.Unquoted), ',') =>
+          (cur.reverse.mkString :: fields, Nil, FieldState.StartOfField)
+        case ((fields, cur, FieldState.Unquoted), ch) =>
+          (fields, ch :: cur, FieldState.Unquoted)
+        case ((fields, cur, FieldState.InQuotes), '"') =>
+          (fields, cur, FieldState.AfterClosingQuote)
+        case ((fields, cur, FieldState.InQuotes), ch) =>
+          (fields, ch :: cur, FieldState.InQuotes)
+        case ((fields, cur, FieldState.AfterClosingQuote), '"') =>
+          (fields, '"' :: cur, FieldState.InQuotes)
+        case ((fields, cur, FieldState.AfterClosingQuote), ',') =>
+          (cur.reverse.mkString :: fields, Nil, FieldState.StartOfField)
+        case ((fields, cur, FieldState.AfterClosingQuote), _) =>
+          (fields, cur, FieldState.AfterClosingQuote)
+      }
+    (currentRev.reverse.mkString :: fieldsRev).reverse.toVector
 
-    @tailrec
-    def readQuoted(pos: Int, segStart: Int, chunks: List[String]): (String, Int) =
-      if pos >= record.length then
-        val value = (record.substring(segStart, pos) :: chunks).reverse.mkString
-        (value, pos)
-      else if record.charAt(pos) == '"' then
-        if pos + 1 < record.length && record.charAt(pos + 1) == '"' then
-          val chunk = record.substring(segStart, pos + 1)
-          readQuoted(pos + 2, pos + 2, chunk :: chunks)
-        else
-          val value    = (record.substring(segStart, pos) :: chunks).reverse.mkString
-          val afterPos = skipToCommaOrEnd(pos + 1)
-          (value, afterPos)
-      else
-        readQuoted(pos + 1, segStart, chunks)
-
-    @tailrec
-    def parseFields(idx: Int, acc: List[String]): Vector[String] =
-      if idx >= record.length then
-        ("" :: acc).reverse.toVector
-      else if record.charAt(idx) == '"' then
-        val (value, sepIdx) = readQuoted(idx + 1, idx + 1, Nil)
-        if sepIdx < record.length && record.charAt(sepIdx) == ',' then
-          parseFields(sepIdx + 1, value :: acc)
-        else
-          (value :: acc).reverse.toVector
-      else
-        val commaIdx = record.indexOf(',', idx)
-        if commaIdx < 0 then
-          (record.substring(idx) :: acc).reverse.toVector
-        else
-          parseFields(commaIdx + 1, record.substring(idx, commaIdx) :: acc)
-
-    parseFields(0, Nil)
-
-  @tailrec
-  private def toggleQuotes(line: String, inQuotes: Boolean, idx: Int = 0): Boolean =
-    if idx >= line.length then inQuotes
-    else if line.charAt(idx) == '"' then toggleQuotes(line, !inQuotes, idx + 1)
-    else toggleQuotes(line, inQuotes, idx + 1)
+  private def toggleQuotes(line: String, inQuotes: Boolean): Boolean =
+    line.foldLeft(inQuotes)((q, ch) => if ch == '"' then !q else q)

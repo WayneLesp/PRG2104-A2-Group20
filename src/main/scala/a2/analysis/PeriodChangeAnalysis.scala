@@ -4,19 +4,21 @@ import a2.model.*
 import a2.model.AnalysisOutput.*
 
 /** Finds the percentage change in revenue between periods. */
-object PeriodChangeAnalysis extends Analysis[PeriodChangeResult]:
+object PeriodChangeAnalysis extends StreamableAnalysis[PeriodChangeResult]:
 
-  private val PercentScale = 100.0
   override val name = "Q4"
 
   /** Calculates the percentage change in revenue between periods.
     *
-    * @param rows the list of order rows
+    * @param rows accepted order rows from the loader
     * @return the percentage change for each period
     */
   override def run(rows: Seq[OrderRow]): PeriodChangeResult = // ai-assisted: #9 (D)
     val totals = Stats.sumBy(rows)(_.dayOfTheWeek)(_.costOfTheOrder)
     fromTotals(totals)
+
+  override def runStream(state: StreamState): PeriodChangeResult =
+    fromTotals(state.periodTotals)
 
   /** Calculates the percentage change between consecutive periods from precomputed totals.
     *
@@ -30,8 +32,8 @@ object PeriodChangeAnalysis extends Analysis[PeriodChangeResult]:
       case ((_, prevTotal), (name, total)) =>
         val change =
           if prevTotal == 0 then None
-          else Some((total - prevTotal) / prevTotal * PercentScale)
+          else Some((total - prevTotal) / prevTotal * Stats.PercentScale)
         PeriodChangeRow(name, change)
-    }.toList
+    }
 
     PeriodChangeResult(result)

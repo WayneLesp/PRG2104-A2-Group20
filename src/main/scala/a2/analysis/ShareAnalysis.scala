@@ -10,10 +10,9 @@ import a2.model.AnalysisOutput.*
   * Revenue is the sum of `cost_of_the_order`. Each cuisine's share is its
   * revenue divided by total revenue, multiplied by 100.
   */
-object ShareAnalysis extends Analysis[GroupAggregateResult]:
+object ShareAnalysis extends StreamableAnalysis[GroupAggregateResult]:
 
   override val name: String = "Q2"
-  private val PercentScale  = 100.0
 
   // ai-assisted: #4 (R)
   /** Calculates the revenue share of every cuisine in the accepted rows.
@@ -26,6 +25,9 @@ object ShareAnalysis extends Analysis[GroupAggregateResult]:
   override def run(rows: Seq[OrderRow]): GroupAggregateResult =
     val totalsByCuisine = Stats.sumBy(rows)(_.cuisineType)(_.costOfTheOrder)
     fromTotals(totalsByCuisine)
+
+  override def runStream(state: StreamState): GroupAggregateResult =
+    fromTotals(state.cuisineTotals)
 
   /** Calculates the revenue share of every cuisine from precomputed totals.
     *
@@ -42,6 +44,6 @@ object ShareAnalysis extends Analysis[GroupAggregateResult]:
         totalsByCuisine.toList
           .sortBy(_._1)
           .map { case (cuisine, money) =>
-            GroupValueRow(cuisine, money / total * PercentScale)
+            GroupValueRow(cuisine, money / total * Stats.PercentScale)
           }
     GroupAggregateResult(revenue)

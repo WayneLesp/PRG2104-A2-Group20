@@ -17,9 +17,13 @@ trait Analysis[+R]:
 
 /** Typed cell value for tabular analysis outputs, formatted by `a2.report`. */
 enum OutputField:
+  /** Plain text cell value rendered as-is. */
   case Text(value: String)
+  /** Whole-number integer cell value (e.g. rank position). */
   case Whole(value: Int)
+  /** Floating-point cell value formatted to 2 decimal places by `a2.report`. */
   case Decimal(value: Double)
+  /** Absent or undefined numeric cell rendered as `"n/a"` by `a2.report`. */
   case Missing
 
 /** Open contract for structured analysis outputs returning plain tabular values.

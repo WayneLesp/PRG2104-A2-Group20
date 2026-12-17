@@ -4,7 +4,7 @@ import a2.model.*
 import a2.model.AnalysisOutput.*
 
 /** find the top 3 restaurants based on their total revenue. */
-object TopNAnalysis extends Analysis[TopNResult]: // ai-assisted: #8 (R)
+object TopNAnalysis extends StreamableAnalysis[TopNResult]: // ai-assisted: #8 (R)
 
   private val TopN = 3
 
@@ -12,12 +12,15 @@ object TopNAnalysis extends Analysis[TopNResult]: // ai-assisted: #8 (R)
 
   /** calculates the total revenue for each restaurant and returns the top 3.
     *
-    * @param rows the list of order rows
+    * @param rows accepted order rows from the loader
     * @return the top 3 restaurants ranked by revenue
     */
   override def run(rows: Seq[OrderRow]): TopNResult =
     val totals = Stats.sumBy(rows)(_.restaurantName)(_.costOfTheOrder)
     fromTotals(totals)
+
+  override def runStream(state: StreamState): TopNResult =
+    fromTotals(state.restaurantTotals)
 
   /** ranks restaurants by revenue totals and returns the top 3.
     *
