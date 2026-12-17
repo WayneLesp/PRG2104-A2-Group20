@@ -2,29 +2,44 @@ package a2.analysis
 
 import a2.model.*
 
-/** Running state for single-pass streaming analysis.
+/** Running immutable state for single-pass streaming analysis of Q1–Q4.
   *
-  * @param quality          data-quality counts so far
-  * @param restaurantTotals revenue per restaurant so far
-  * @param cuisineTotals    revenue per cuisine so far
+  * @param quality         data-quality counts so far
+  * @param restaurantStats `(costSum, deliverySum, count)` per restaurant (feeds Q1 and Q3)
+  * @param cuisineTotals   revenue per cuisine so far (feeds Q2)
+  * @param periodTotals    revenue per period (`day_of_the_week`) so far (feeds Q4)
   */
 final case class StreamState(
   quality: DataQuality,
-  restaurantTotals: Map[String, Double],
-  cuisineTotals: Map[String, Double]
-)
+  restaurantStats: Map[String, (Double, Double, Int)],
+  cuisineTotals: Map[String, Double],
+  periodTotals: Map[String, Double]
+):
+  /** Total revenue per restaurant derived from [[restaurantStats]] for Q1. */
+  def restaurantTotals: Map[String, Double] =
+    restaurantStats.view.mapValues(_._1).toMap
 
 /** Initial value and step function for [[StreamState]]. */
 object StreamState:
   /** Starting state before any row is read. */
   val empty: StreamState = StreamState(
     quality = DataQuality.empty,
-    restaurantTotals = Map.empty,
-    cuisineTotals = Map.empty
+    restaurantStats = Map.empty,
+    cuisineTotals = Map.empty,
+    periodTotals = Map.empty
   )
 
   private def addTo(totals: Map[String, Double], key: String, amount: Double): Map[String, Double] =
     totals.updated(key, totals.getOrElse(key, 0.0) + amount)
+
+  private def addRestaurant(
+    stats: Map[String, (Double, Double, Int)],
+    name: String,
+    cost: Double,
+    deliveryTime: Double
+  ): Map[String, (Double, Double, Int)] =
+    val (c, d, n) = stats.getOrElse(name, (0.0, 0.0, 0))
+    stats.updated(name, (c + cost, d + deliveryTime, n + 1))
 
   /** Returns the next state after one loader result.
     *
@@ -32,13 +47,14 @@ object StreamState:
     * @param item  rejected error (`Left`) or accepted row (`Right`)
     * @return the updated [[StreamState]]
     */
-  def step(state: StreamState, item: Either[ParseError, OrderRow]): StreamState =
+  def step(state: StreamState, item: Either[ParseError.RowError, OrderRow]): StreamState =
     item match
       case Left(err) =>
         state.copy(quality = state.quality.recordError(err))
       case Right(row) =>
         state.copy(
           quality = state.quality.recordAccepted,
-          restaurantTotals = addTo(state.restaurantTotals, row.restaurantName, row.costOfTheOrder),
-          cuisineTotals = addTo(state.cuisineTotals, row.cuisineType, row.costOfTheOrder)
+          restaurantStats = addRestaurant(state.restaurantStats, row.restaurantName, row.costOfTheOrder, row.deliveryTime),
+          cuisineTotals = addTo(state.cuisineTotals, row.cuisineType, row.costOfTheOrder),
+          periodTotals = addTo(state.periodTotals, row.dayOfTheWeek, row.costOfTheOrder)
         )

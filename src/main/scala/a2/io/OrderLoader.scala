@@ -31,12 +31,12 @@ object OrderLoader:
   /** Loads all rows and data-quality counts from a CSV file path.
     *
     * @param path path to the CSV file
-    * @return `Right(LoadResult)` on success, or `Left(message)` on I/O or header error
+    * @return `Right(LoadResult)` on success, or `Left(ParseError)` on I/O or header error
     */
-  def load(path: String): Either[String, LoadResult] =
+  def load(path: String): Either[ParseError, LoadResult] =
     withRowIterator(path)(collectLoadResult)
 
-  /** Loans a lazy single-pass `Iterator[Either[ParseError, OrderRow]]` backed by a
+  /** Loans a lazy single-pass `Iterator[Either[ParseError.RowError, OrderRow]]` backed by a
     * `scala.io.Source` managed via `scala.util.Using`.
     *
     * Designed for both batch loading and D3 single-pass streaming without materializing
@@ -45,13 +45,15 @@ object OrderLoader:
     * @param path path to the CSV file
     * @param use  consumer function executed before the underlying `Source` is closed
     * @tparam A   result type returned by the consumer
-    * @return `Right(result)` on success, or `Left(message)` on I/O or header error
+    * @return `Right(result)` on success, or `Left(ParseError)` on I/O or header error
     */
-  def withRowIterator[A](path: String)(use: Iterator[Either[ParseError, OrderRow]] => A): Either[String, A] =
+  def withRowIterator[A](path: String)(
+    use: Iterator[Either[ParseError.RowError, OrderRow]] => A
+  ): Either[ParseError, A] =
     Using(Source.fromFile(path, "UTF-8")) { source =>
       streamFromLines(source.getLines()).map(use)
     }.toEither.left
-      .map(err => s"Failed to read '$path': ${Option(err.getMessage).getOrElse(err.getClass.getSimpleName)}")
+      .map(err => ParseError.FileError(path, Option(err.getMessage).getOrElse(err.getClass.getSimpleName)))
       .flatten
 
   /** Loads all rows and data-quality counts directly from an iterator of lines.
@@ -59,17 +61,19 @@ object OrderLoader:
     * Useful for deterministic unit tests over in-memory fixtures.
     *
     * @param lines iterator of physical lines
-    * @return `Right(LoadResult)` on success, or `Left(message)` if required headers are missing
+    * @return `Right(LoadResult)` on success, or `Left(ParseError)` if required headers are missing
     */
-  def loadFromLines(lines: Iterator[String]): Either[String, LoadResult] =
+  def loadFromLines(lines: Iterator[String]): Either[ParseError, LoadResult] =
     streamFromLines(lines).map(collectLoadResult)
 
-  /** Builds a lazy `Iterator[Either[ParseError, OrderRow]]` from physical lines.
+  /** Builds a lazy `Iterator[Either[ParseError.RowError, OrderRow]]` from physical lines.
     *
     * @param lines iterator of physical lines
-    * @return `Right(iterator)` if the file is empty or has a valid header, else `Left(message)`
+    * @return `Right(iterator)` if the file is empty or has a valid header, else `Left(ParseError)`
     */
-  def streamFromLines(lines: Iterator[String]): Either[String, Iterator[Either[ParseError, OrderRow]]] =
+  def streamFromLines(
+    lines: Iterator[String]
+  ): Either[ParseError, Iterator[Either[ParseError.RowError, OrderRow]]] =
     val recordIter = CsvParser.recordIterator(lines)
     if !recordIter.hasNext then
       Right(Iterator.empty)
@@ -87,9 +91,9 @@ object OrderLoader:
         }
       }
 
-  private def collectLoadResult(iter: Iterator[Either[ParseError, OrderRow]]): LoadResult =
+  private def collectLoadResult(iter: Iterator[Either[ParseError.RowError, OrderRow]]): LoadResult =
     val (revRows, revErrors, quality) =
-      iter.foldLeft((List.empty[OrderRow], List.empty[ParseError], DataQuality.empty)) {
+      iter.foldLeft((List.empty[OrderRow], List.empty[ParseError.RowError], DataQuality.empty)) {
         case ((rowsAcc, errsAcc, dq), Right(row)) =>
           (row :: rowsAcc, errsAcc, dq.recordAccepted)
         case ((rowsAcc, errsAcc, dq), Left(err)) =>
@@ -97,41 +101,34 @@ object OrderLoader:
       }
     LoadResult(revRows.reverse, revErrors.reverse, quality)
 
-  private def buildSchema(headerFields: Vector[String]): Either[String, HeaderSchema] =
+  private def buildSchema(headerFields: Vector[String]): Either[ParseError, HeaderSchema] =
     val indexByName = headerFields.zipWithIndex.toMap
     val missingHeaders = OrderRow.RequiredColumns.toList.sorted.filterNot(indexByName.contains)
     if missingHeaders.nonEmpty then
-      Left(s"CSV header is missing required column(s): ${missingHeaders.mkString(", ")}")
+      Left(ParseError.MissingHeaderColumns(missingHeaders))
     else
-      for
-        restaurantIdx   <- requireIndex(indexByName, OrderRow.RestaurantName)
-        cuisineIdx      <- requireIndex(indexByName, OrderRow.CuisineType)
-        costIdx         <- requireIndex(indexByName, OrderRow.CostOfTheOrder)
-        dayIdx          <- requireIndex(indexByName, OrderRow.DayOfTheWeek)
-        deliveryTimeIdx <- requireIndex(indexByName, OrderRow.DeliveryTime)
-      yield HeaderSchema(
-        expectedCols = headerFields.length,
-        headerNames = headerFields,
-        restaurantIdx = restaurantIdx,
-        cuisineIdx = cuisineIdx,
-        costIdx = costIdx,
-        dayIdx = dayIdx,
-        deliveryTimeIdx = deliveryTimeIdx,
-        orderIdIdx = indexByName.get(OrderRow.OrderId),
-        customerIdIdx = indexByName.get(OrderRow.CustomerId),
-        ratingIdx = indexByName.get(OrderRow.Rating),
-        prepTimeIdx = indexByName.get(OrderRow.FoodPreparationTime)
+      Right(
+        HeaderSchema(
+          expectedCols = headerFields.length,
+          headerNames = headerFields,
+          restaurantIdx = indexByName(OrderRow.RestaurantName),
+          cuisineIdx = indexByName(OrderRow.CuisineType),
+          costIdx = indexByName(OrderRow.CostOfTheOrder),
+          dayIdx = indexByName(OrderRow.DayOfTheWeek),
+          deliveryTimeIdx = indexByName(OrderRow.DeliveryTime),
+          orderIdIdx = indexByName.get(OrderRow.OrderId),
+          customerIdIdx = indexByName.get(OrderRow.CustomerId),
+          ratingIdx = indexByName.get(OrderRow.Rating),
+          prepTimeIdx = indexByName.get(OrderRow.FoodPreparationTime)
+        )
       )
-
-  private def requireIndex(indexByName: Map[String, Int], column: String): Either[String, Int] =
-    indexByName.get(column).toRight(s"Missing required header column: $column")
 
   private def validateRecord(
     lineNum: Int,
     rawRecord: String,
     schema: HeaderSchema,
     seenAccepted: Set[String]
-  ): Either[ParseError, OrderRow] =
+  ): Either[ParseError.RowError, OrderRow] =
     val fields = CsvParser.parseRecord(rawRecord)
     if fields.length != schema.expectedCols then
       Left(ParseError.WrongColumnCount(lineNum, schema.expectedCols, fields.length))
@@ -165,7 +162,7 @@ object OrderLoader:
         ParseError.MissingField(lineNum, colName)
     }
 
-  private def parseNumericField(lineNum: Int, column: String, raw: String): Either[ParseError, Double] =
+  private def parseNumericField(lineNum: Int, column: String, raw: String): Either[ParseError.RowError, Double] =
     raw.trim.toDoubleOption
       .filter(d => java.lang.Double.isFinite(d))
       .toRight(ParseError.BadNumber(lineNum, column, raw))
@@ -174,7 +171,7 @@ object OrderLoader:
     lineNum: Int,
     rawRecord: String,
     seenAccepted: Set[String]
-  ): Either[ParseError, Unit] =
+  ): Either[ParseError.RowError, Unit] =
     if seenAccepted.contains(rawRecord) then Left(ParseError.DuplicateRow(lineNum))
     else Right(())
 

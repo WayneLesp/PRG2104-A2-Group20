@@ -15,10 +15,21 @@ trait Analysis[+R]:
     */
   def run(rows: Seq[OrderRow]): R
 
-/** Closed hierarchy of structured outputs produced by Q1–Q4 analyses. */
-sealed trait AnalysisOutput
+/** Open contract for structured analysis outputs that can render their own report lines.
+  *
+  * Leaving this trait unsealed allows a new analysis with a new output shape to be added
+  * in a single new file and registered in `AnalysisRegistry.all` without modifying
+  * [[AnalysisOutput]] or `ReportFormatter`.
+  */
+trait AnalysisOutput:
+  /** Renders the body lines for this analysis section (excluding the `== NAME ==` header).
+    *
+    * @param formatNumber formatter for floating-point values (2 dp, `Locale.ROOT`)
+    * @return pipe-delimited output lines in display order
+    */
+  def formatLines(formatNumber: Double => String): List[String]
 
-/** Output row and container types for each analytical question format. */
+/** Built-in output row and container types for Q1–Q4 analytical question formats. */
 object AnalysisOutput:
   /** Single entry in a Q1 Top-N ranking (`rank|name|value`).
     *
@@ -32,7 +43,9 @@ object AnalysisOutput:
     *
     * @param rows ranked rows in display order
     */
-  final case class TopNResult(rows: List[RankedRow]) extends AnalysisOutput
+  final case class TopNResult(rows: List[RankedRow]) extends AnalysisOutput:
+    override def formatLines(formatNumber: Double => String): List[String] =
+      rows.map(r => s"${r.rank}|${r.name}|${formatNumber(r.value)}")
 
   /** Single entry in a Q2 group aggregate (`key|value`).
     *
@@ -45,7 +58,9 @@ object AnalysisOutput:
     *
     * @param rows group entries sorted by key ascending
     */
-  final case class GroupAggregateResult(rows: List[GroupValueRow]) extends AnalysisOutput
+  final case class GroupAggregateResult(rows: List[GroupValueRow]) extends AnalysisOutput:
+    override def formatLines(formatNumber: Double => String): List[String] =
+      rows.map(r => s"${r.key}|${formatNumber(r.value)}")
 
   /** Single entry in a Q3 two-condition query (`name|a1|a2`).
     *
@@ -59,7 +74,9 @@ object AnalysisOutput:
     *
     * @param rows qualifying entities in Q3 order
     */
-  final case class TwoConditionsResult(rows: List[TwoConditionRow]) extends AnalysisOutput
+  final case class TwoConditionsResult(rows: List[TwoConditionRow]) extends AnalysisOutput:
+    override def formatLines(formatNumber: Double => String): List[String] =
+      rows.map(r => s"${r.name}|${formatNumber(r.a1)}|${formatNumber(r.a2)}")
 
   /** Single entry in a Q4 period-over-period change query (`period|change%`).
     *
@@ -72,4 +89,6 @@ object AnalysisOutput:
     *
     * @param rows period change rows in sorted period order
     */
-  final case class PeriodChangeResult(rows: List[PeriodChangeRow]) extends AnalysisOutput
+  final case class PeriodChangeResult(rows: List[PeriodChangeRow]) extends AnalysisOutput:
+    override def formatLines(formatNumber: Double => String): List[String] =
+      rows.map(r => s"${r.period}|${r.changePercent.fold("n/a")(formatNumber)}")

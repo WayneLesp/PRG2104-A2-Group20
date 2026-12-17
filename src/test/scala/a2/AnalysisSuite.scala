@@ -17,7 +17,7 @@ class AnalysisSuite extends munit.FunSuite:
   private val HeaderOnlyPath = "src/test/resources/fixtures/header_only.csv"
 
   private def loadRows(path: String): List[OrderRow] =
-    OrderLoader.load(path).fold(err => fail(err), _.rows)
+    OrderLoader.load(path).fold(err => fail(err.message), _.rows)
 
   test("Q1 TopNAnalysis returns top 3 restaurants by sum with alphabetical tie-breaking on clean_small.csv") {
     val rows = loadRows(CleanSmallPath)
@@ -135,7 +135,7 @@ class AnalysisSuite extends munit.FunSuite:
   }
 
   test("AnalysisRegistry runs Q1-Q4 polymorphically and handles empty header_only.csv safely") {
-    val cleanResult = OrderLoader.load(CleanSmallPath).fold(err => fail(err), identity)
+    val cleanResult = OrderLoader.load(CleanSmallPath).fold(err => fail(err.message), identity)
     val sections    = AnalysisRegistry.all.map(a => a.name -> a.run(cleanResult.rows))
     val formatted   = ReportFormatter.formatReport(cleanResult.quality, sections)
 
@@ -178,4 +178,20 @@ class AnalysisSuite extends munit.FunSuite:
         PeriodChangeResult(Nil)
       )
     )
+  }
+
+  test("a fifth analysis with a new AnalysisOutput shape formats without editing ReportFormatter") {
+    final case class OrderCountResult(count: Int) extends AnalysisOutput:
+      override def formatLines(formatNumber: Double => String): List[String] =
+        List(s"total_orders|$count")
+
+    val fifthAnalysis: Analysis[OrderCountResult] = new Analysis[OrderCountResult]:
+      override val name: String = "Q5"
+      override def run(rows: Seq[OrderRow]): OrderCountResult = OrderCountResult(rows.size)
+
+    val rows = loadRows(CleanSmallPath)
+    val allWithFifth: List[Analysis[AnalysisOutput]] = AnalysisRegistry.all :+ fifthAnalysis
+    val sections = allWithFifth.map(a => a.name -> a.run(rows))
+    val q5Section = ReportFormatter.formatAnalysis(sections.last._1, sections.last._2)
+    assertEquals(q5Section, "== Q5 ==\ntotal_orders|9")
   }

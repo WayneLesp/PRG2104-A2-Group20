@@ -12,7 +12,7 @@ class FixtureLoaderSuite extends munit.FunSuite:
   private val Q4ZeroPrevPath = "src/test/resources/fixtures/q4_zero_prev.csv"
 
   test("clean_small.csv loads all 9 valid rows including quoted commas and Not given ratings") {
-    val result = OrderLoader.load(CleanSmallPath).fold(err => fail(err), identity)
+    val result = OrderLoader.load(CleanSmallPath).fold(err => fail(err.message), identity)
 
     // 9 non-blank data rows after header, 0 malformed rows -> read=9, accepted=9, rejected=0
     assertEquals(result.quality, DataQuality(read = 9, accepted = 9, rejected = 0, 0, 0, 0, 0))
@@ -26,7 +26,7 @@ class FixtureLoaderSuite extends munit.FunSuite:
   }
 
   test("clean_small.csv supports hand-verified totals for Q1-Q4 Group 20 inputs") {
-    val rows = OrderLoader.load(CleanSmallPath).fold(err => fail(err), _.rows)
+    val rows = OrderLoader.load(CleanSmallPath).fold(err => fail(err.message), _.rows)
 
     // Grand total cost = 60 + 15 + 15 + 10 + 20 + 12 + 18 + 25 + 25 = 200.00
     val totalCost = rows.map(_.costOfTheOrder).sum
@@ -47,7 +47,7 @@ class FixtureLoaderSuite extends munit.FunSuite:
   }
 
   test("messy_small.csv enforces every Section 1.3 rule with exact ParseError counts and lines") {
-    val result = OrderLoader.load(MessySmallPath).fold(err => fail(err), identity)
+    val result = OrderLoader.load(MessySmallPath).fold(err => fail(err.message), identity)
 
     // 3 blank lines skipped; 14 non-blank records -> 3 accepted, 11 rejected (2 + 5 + 3 + 1)
     assertEquals(result.quality.read, 14)
@@ -79,7 +79,7 @@ class FixtureLoaderSuite extends munit.FunSuite:
   }
 
   test("q4_zero_prev.csv loads a zero-cost Weekday baseline and positive Weekend period") {
-    val result = OrderLoader.load(Q4ZeroPrevPath).fold(err => fail(err), identity)
+    val result = OrderLoader.load(Q4ZeroPrevPath).fold(err => fail(err.message), identity)
 
     // 2 valid rows: Weekday=0.00 (previous=0 -> n/a on Weekend change%), Weekend=25.00
     assertEquals(result.quality, DataQuality(read = 2, accepted = 2, rejected = 0, 0, 0, 0, 0))
@@ -109,7 +109,7 @@ class FixtureLoaderSuite extends munit.FunSuite:
   }
 
   test("messy.csv handles leading blank line, quoted numbers, whitespace padding, and malformed-row duplicates") {
-    val result = OrderLoader.load(MessyPath).fold(err => fail(err), identity)
+    val result = OrderLoader.load(MessyPath).fold(err => fail(err.message), identity)
 
     // 4 blank lines skipped (including line 1 before header); 17 records -> 7 accepted, 10 rejected (2+3+4+1)
     assertEquals(result.quality, DataQuality(read = 17, accepted = 7, rejected = 10, 2, 3, 4, 1))

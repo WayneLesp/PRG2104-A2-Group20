@@ -15,9 +15,15 @@ object PeriodChangeAnalysis extends Analysis[PeriodChangeResult]:
     * @return the percentage change for each period
     */
   override def run(rows: Seq[OrderRow]): PeriodChangeResult = // ai-assisted: #9 (D)
+    val totals = Stats.sumBy(rows)(_.dayOfTheWeek)(_.costOfTheOrder)
+    fromTotals(totals)
 
-    val totals = rows.groupMapReduce(x => x.dayOfTheWeek)(x => x.costOfTheOrder)((a, b) => a + b)
-
+  /** Calculates the percentage change between consecutive periods from precomputed totals.
+    *
+    * @param totals total revenue per period
+    * @return the percentage change for each period after the first
+    */
+  def fromTotals(totals: Map[String, Double]): PeriodChangeResult =
     val sorted = totals.toList.sortBy(_._1)
 
     val result = sorted.zip(sorted.drop(1)).map { // ai-assisted: #10 (R)

@@ -8,11 +8,11 @@ Distinction Challenge: **D3 — Single-Pass Streaming**
 ## 1. Layered Package Structure
 One-way dependencies keep responsibilities isolated and prevent layer leaks:
 
-- `a2.model` — Pure immutable domain types (`OrderRow`, `ParseError` ADT, `DataQuality`, `AnalysisOutput` ADT) and the `Analysis[+R]` trait. Imports no other `a2` packages.
-- `a2.io` — RFC 4180 CSV reader/parser (`CsvParser`, `OrderLoader`) using `scala.io.Source` wrapped in `scala.util.Using`. Returns `Either[ParseError, OrderRow]`. Imports `a2.model`.
-- `a2.analysis` — Q1–Q4 `Analysis` implementations, reusable generic helpers (`Stats`), and the D3 single-pass streaming engine. Imports `a2.model` only (never `a2.io` or `a2.report`).
-- `a2.report` — Pure formatting for `== DATA QUALITY ==` and `== Q1 ==`..`== Q4 ==` (2 dp numbers, `|` separators). Imports `a2.model`.
-- `a2.Main` — Thin entrypoint that resolves the input path (`args.headOption.getOrElse("data/dataset.csv")`), wires `io -> analysis -> report`, and runs all analyses polymorphically from a single collection.
+- `a2.model` — Pure immutable domain types (`OrderRow`, `ParseError` ADT covering file, header, and row errors, `DataQuality`, open `AnalysisOutput` trait) and the `Analysis[+R]` trait. Imports no other `a2` packages.
+- `a2.io` — RFC 4180 CSV reader/parser (`CsvParser`, `OrderLoader`) using `scala.io.Source` wrapped in `scala.util.Using`. Returns `Either[ParseError, ...]` for file/header errors and `Either[ParseError.RowError, OrderRow]` per row. Imports `a2.model`.
+- `a2.analysis` — Q1–Q4 `Analysis` implementations, reusable generic helpers (`Stats`), and the D3 single-pass streaming engine (`StreamState`). Imports `a2.model` only (never `a2.io` or `a2.report`).
+- `a2.report` — Pure formatting for `== DATA QUALITY ==` and analysis sections (2 dp numbers, `|` separators), delegating section body lines to `AnalysisOutput.formatLines`. Imports `a2.model`.
+- `a2.Main`, `a2.StreamMain`, `a2.CliRunner` — Thin entrypoints sharing `CliRunner` for path resolution, timing, error reporting, and report output.
 
 ## 2. Core Data Model & `ParseError` ADT (`a2.model`)
 ```scala
@@ -41,9 +41,9 @@ Columns not named in `submission.json` (e.g. `rating`, which contains `"Not give
 
 ## 3. Polymorphism & Generic Helpers
 - **Subtype polymorphism & covariance:**
-  `trait Analysis[+R]` defines `val name: String` and `def run(rows: Seq[OrderRow]): R`. Each of Q1–Q4 produces a subtype of `sealed trait AnalysisOutput`, allowing `Main` to hold `List[Analysis[AnalysisOutput]]` and run all four polymorphically. Adding a fifth analysis requires only one new class and one list entry.
+  `trait Analysis[+R]` defines `val name: String` and `def run(rows: Seq[OrderRow]): R`. Each of Q1–Q4 produces a subtype of the open `trait AnalysisOutput` (which defines `formatLines(formatNumber: Double => String): List[String]`), allowing `Main` to hold `List[Analysis[AnalysisOutput]]` and run all analyses polymorphically. Adding a fifth analysis with any output shape requires only one new file and one entry in `AnalysisRegistry.all`—neither `AnalysisOutput` nor `ReportFormatter` needs to be edited.
 - **Parametric polymorphism:**
-  `a2.analysis.Stats` provides reusable generic helpers with context bounds, including `topN[A, K: Ordering](xs: Seq[A], n: Int)(key: A => K): Seq[A]` (with tie-breaking) and `meanBy[A](xs: Seq[A])(f: A => Double): Double`, shared across Q1–Q4.
+  `a2.analysis.Stats` provides reusable generic helpers with context bounds, including `topN[A, K: Ordering](xs: Seq[A], n: Int)(key: A => K): Seq[A]`, `meanBy[A](xs: Seq[A])(f: A => Double): Double`, `sumBy[A, K](xs: Seq[A])(key: A => K)(value: A => Double): Map[K, Double]`, and `round2dp(value: Double): BigDecimal`, shared across Q1–Q4.
 
 ## 4. Analytical Questions (Group 20)
 - **Q1 (Top-3):** Group by `restaurant_name`, sum `cost_of_the_order`, top 3 descending (ties at 2 dp by name ascending).
@@ -52,4 +52,4 @@ Columns not named in `submission.json` (e.g. `rating`, which contains `"Not give
 - **Q4 (Change):** Sum `cost_of_the_order` per `day_of_the_week` (sorted as text: `Weekday`, `Weekend`) and report percentage change from the previous period.
 
 ## 5. Distinction Challenge — D3 (Single-Pass Streaming)
-We will implement a streaming entrypoint (`a2.StreamMain`) that reads `data/dataset.csv` lazily via `Iterator` inside `Using` without calling `.toList`. A single `foldLeft` over an immutable accumulator (`StreamState`) tracks data-quality counts, duplicate detection, and running totals for Q1 (`restaurant_name -> sum`) and Q2 (`cuisine_type -> sum`, `grandTotal`) simultaneously. We will benchmark runtime and verify execution under a constrained heap (`-Xmx64m`) against the `List`-based pipeline, documented in `docs/distinction.md`.
+We implemented a streaming entrypoint (`a2.StreamMain`) that reads `data/dataset.csv` lazily via `Iterator` inside `Using` without calling `.toList`. A single `foldLeft` over an immutable accumulator (`StreamState`) tracks data-quality counts and per-key running aggregates for all four analyses (`Q1`–`Q4`) simultaneously. Runtime benchmarks and `-Xmx64m` heap tests against the `List`-based pipeline are documented in `docs/distinction.md`.

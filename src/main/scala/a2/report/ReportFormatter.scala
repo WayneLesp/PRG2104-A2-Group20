@@ -40,22 +40,17 @@ object ReportFormatter:
     )
     lines.mkString("\n")
 
-  /** Formats a single analytical section (`== Q1 ==`..`== Q4 ==`).
+  /** Formats a single analytical section (e.g. `== Q1 ==`..`== Q4 ==`).
+    *
+    * Delegates body-line rendering to [[AnalysisOutput.formatLines]] so new
+    * analysis output shapes do not require modifying this formatter.
     *
     * @param sectionName header label without `==` delimiters (e.g. `"Q1"`)
     * @param output      structured [[AnalysisOutput]] to render
     * @return formatted section string
     */
   def formatAnalysis(sectionName: String, output: AnalysisOutput): String =
-    val bodyLines: List[String] = output match
-      case AnalysisOutput.TopNResult(rows) =>
-        rows.map(r => s"${r.rank}|${r.name}|${formatNumber(r.value)}")
-      case AnalysisOutput.GroupAggregateResult(rows) =>
-        rows.map(r => s"${r.key}|${formatNumber(r.value)}")
-      case AnalysisOutput.TwoConditionsResult(rows) =>
-        rows.map(r => s"${r.name}|${formatNumber(r.a1)}|${formatNumber(r.a2)}")
-      case AnalysisOutput.PeriodChangeResult(rows) =>
-        rows.map(r => s"${r.period}|${r.changePercent.fold("n/a")(formatNumber)}")
+    val bodyLines = output.formatLines(formatNumber)
     (s"== $sectionName ==" :: bodyLines).mkString("\n")
 
   /** Formats the complete five-section report for standard output.

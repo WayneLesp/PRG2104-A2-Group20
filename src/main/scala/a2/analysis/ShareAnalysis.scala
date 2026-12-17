@@ -24,7 +24,7 @@ object ShareAnalysis extends Analysis[GroupAggregateResult]:
     * @return one [[GroupValueRow]] per cuisine, sorted by cuisine name ascending
     */
   override def run(rows: Seq[OrderRow]): GroupAggregateResult =
-    val totalsByCuisine = rows.groupMapReduce(_.cuisineType)(_.costOfTheOrder)(_ + _)
+    val totalsByCuisine = Stats.sumBy(rows)(_.cuisineType)(_.costOfTheOrder)
     fromTotals(totalsByCuisine)
 
   /** Calculates the revenue share of every cuisine from precomputed totals.

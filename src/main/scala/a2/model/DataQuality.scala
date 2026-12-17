@@ -25,9 +25,9 @@ final case class DataQuality(
 
   /** Returns a new [[DataQuality]] updated for one rejected record.
     *
-    * @param error the [[ParseError]] describing why the record was rejected
+    * @param error the [[ParseError.RowError]] describing why the record was rejected
     */
-  def recordError(error: ParseError): DataQuality =
+  def recordError(error: ParseError.RowError): DataQuality =
     error match
       case _: ParseError.WrongColumnCount =>
         copy(read = read + 1, rejected = rejected + 1, wrongColumnCount = wrongColumnCount + 1)

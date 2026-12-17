@@ -67,7 +67,9 @@ class OrderLoaderSuite extends munit.FunSuite:
 
   test("OrderLoader.withRowIterator streams lazily and handles missing files safely") {
     val missing = OrderLoader.load("nonexistent/path/missing.csv")
-    assert(missing.isLeft)
+    missing match
+      case Left(ParseError.FileError(path, _)) => assertEquals(path, "nonexistent/path/missing.csv")
+      case other                               => fail(s"Expected Left(FileError), got $other")
 
     val streamRes = OrderLoader.withRowIterator("data/dataset.csv") { iter =>
       iter.foldLeft((0, 0)) {
@@ -120,11 +122,11 @@ class OrderLoaderSuite extends munit.FunSuite:
   test("OrderLoader rejects CSV headers missing required columns and handles empty input safely") {
     val badHeader = Iterator("order_id,restaurant_name,cuisine_type,day_of_the_week")
     val missingRes = OrderLoader.loadFromLines(badHeader)
-    // Required columns cost_of_the_order and delivery_time are absent -> Left(error message)
-    assert(missingRes.isLeft)
-    val errMsg = missingRes.left.getOrElse(fail("Expected Left"))
-    assert(errMsg.contains("cost_of_the_order"))
-    assert(errMsg.contains("delivery_time"))
+    // Required columns cost_of_the_order and delivery_time are absent -> Left(MissingHeaderColumns)
+    assertEquals(
+      missingRes,
+      Left(ParseError.MissingHeaderColumns(List("cost_of_the_order", "delivery_time")))
+    )
 
     // 0 lines -> empty LoadResult with all DataQuality counts at 0
     val emptyRes = OrderLoader.loadFromLines(Iterator.empty)

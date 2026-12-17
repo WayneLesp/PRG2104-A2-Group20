@@ -19,28 +19,33 @@ object TwoConditionsAnalysis extends Analysis[TwoConditionsResult]: // ai-assist
     */
   override def run(rows: Seq[OrderRow]): TwoConditionsResult =
     if rows.isEmpty then TwoConditionsResult(List.empty)
-    else 
-      // group orders by restaurant name
-      val grouped = rows.groupBy(_.restaurantName).toList
-
-      // get a1 and a2 for each restaurant using meanBy
-      // a1 = average cost of the restaurant's orders
-      // a2 = average delivery time of the restaurant's orders
-      val perRestaurant: List[TwoConditionRow] = grouped.map { case (restName, restRows) =>
-        val a1 = Stats.meanBy(restRows)(_.costOfTheOrder)
-        val a2 = Stats.meanBy(restRows)(_.deliveryTime)
-        TwoConditionRow(restName, a1, a2)
+    else
+      // single pass over rows to accumulate (costSum, deliverySum, count) per restaurant
+      val statsByRestaurant = rows.groupMapReduce(_.restaurantName)(r => (r.costOfTheOrder, r.deliveryTime, 1)) {
+        case ((c1, d1, n1), (c2, d2, n2)) => (c1 + c2, d1 + d2, n1 + n2)
       }
+      fromAggregates(statsByRestaurant)
+
+  /** Computes Q3 from pre-accumulated `(costSum, deliverySum, count)` per restaurant.
+    *
+    * @param statsByRestaurant per-restaurant `(costSum, deliverySum, count)` totals
+    * @return matching restaurants wrapped in [[TwoConditionsResult]]
+    */
+  def fromAggregates(statsByRestaurant: Map[String, (Double, Double, Int)]): TwoConditionsResult =
+    if statsByRestaurant.isEmpty then TwoConditionsResult(List.empty)
+    else
+      val perRestaurant: List[TwoConditionRow] = statsByRestaurant.map {
+        case (restName, (costSum, deliverySum, count)) =>
+          TwoConditionRow(restName, costSum / count, deliverySum / count)
+      }.toList
 
       // round up 20% of restaurants
       val numRest = perRestaurant.size
       val k = (numRest * PercentileCut + PercentScale - 1) / PercentScale
 
-      // sort a1 (descending) and name (ascending), then take k
-      // k = 20% of the restaurants, rounded up
+      // sort a1 (descending, rounded to 2 dp) and name (ascending), then take k
       val topRows = Stats.topN(perRestaurant, k) { r =>
-        val roundedA1 = BigDecimal(r.a1).setScale(2, BigDecimal.RoundingMode.HALF_UP)
-        (-roundedA1, r.name)
+        (-Stats.round2dp(r.a1), r.name)
       }
 
       // average a2 across all restaurants and keep faster ones
