@@ -28,10 +28,12 @@ enum OutputField:
 
 /** Open contract for structured analysis outputs returning plain tabular values.
   *
-  * Leaving this trait unsealed allows a new analysis with a new output shape to be added
-  * in a single new file and registered in `AnalysisRegistry.all` without modifying
-  * [[AnalysisOutput]] or `ReportFormatter`. All string formatting (`|` separators,
-  * 2 dp rounding, `"n/a"` labels) lives exclusively in `a2.report`.
+  * Leaving this trait unsealed allows a new [[Analysis]] with a custom output shape
+  * to be added and formatted without modifying [[AnalysisOutput]] or `ReportFormatter`
+  * (registering it in `AnalysisRegistry.all` also requires implementing
+  * `StreamableAnalysis` and any new `StreamState` aggregates it depends on).
+  * All string formatting (`|` separators, 2 dp rounding, `"n/a"` labels) lives
+  * exclusively in `a2.report`.
   */
 trait AnalysisOutput:
   /** Returns each output row as plain typed [[OutputField]] values in display order. */

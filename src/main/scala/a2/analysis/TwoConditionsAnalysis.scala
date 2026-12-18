@@ -5,13 +5,14 @@ import a2.model.AnalysisOutput.*
 
 // ai-assisted: #6 (E)
 
-/** finds expensive restaurants that deliver faster than average. */
+/** Finds expensive restaurants that deliver faster than average. */
 object TwoConditionsAnalysis extends StreamableAnalysis[TwoConditionsResult]: // ai-assisted: #7 (R)
 
-  override val name: String = "Q3"
-  private val PercentileCut = 20
+  override val name: String     = "Q3"
+  private val PercentileCut     = 20
+  private val PercentileDivisor = 100
 
-  /** returns top 20% expensive restaurants that deliver faster than average.
+  /** Returns top 20% expensive restaurants that deliver faster than average.
     *
     * @param rows accepted order rows from the loader
     * @return matching restaurants wrapped in TwoConditionsResult
@@ -23,6 +24,11 @@ object TwoConditionsAnalysis extends StreamableAnalysis[TwoConditionsResult]: //
     }
     fromAggregates(statsByRestaurant)
 
+  /** Computes this question from the single-pass aggregates in [[StreamState]].
+    *
+    * @param state aggregates after the whole file has been folded
+    * @return the same result as [[run]] on the accepted rows
+    */
   override def runStream(state: StreamState): TwoConditionsResult =
     fromAggregates(state.restaurantStats)
 
@@ -40,9 +46,8 @@ object TwoConditionsAnalysis extends StreamableAnalysis[TwoConditionsResult]: //
       }.toList
 
       // round up 20% of restaurants
-      val numRest = perRestaurant.size
-      val denom   = Stats.PercentScale.toInt
-      val k       = (numRest * PercentileCut + denom - 1) / denom
+      val restaurantCount = perRestaurant.size
+      val k               = (restaurantCount * PercentileCut + PercentileDivisor - 1) / PercentileDivisor
 
       // sort a1 (descending, rounded to 2 dp) and name (ascending), then take k
       val topRows = Stats.topN(perRestaurant, k) { r =>

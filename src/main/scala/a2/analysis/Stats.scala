@@ -51,5 +51,5 @@ object Stats:
   def round2dp(value: Double): BigDecimal =
     BigDecimal(value).setScale(DisplayScale, BigDecimal.RoundingMode.HALF_UP)
 
-  /** Shared multiplier converting a ratio or percentile denominator (`100.0`). */
+  /** Shared multiplier converting a ratio to a percentage (`100.0`). */
   val PercentScale: Double = 100.0

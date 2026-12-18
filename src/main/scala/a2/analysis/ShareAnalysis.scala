@@ -26,6 +26,11 @@ object ShareAnalysis extends StreamableAnalysis[GroupAggregateResult]:
     val totalsByCuisine = Stats.sumBy(rows)(_.cuisineType)(_.costOfTheOrder)
     fromTotals(totalsByCuisine)
 
+  /** Computes this question from the single-pass aggregates in [[StreamState]].
+    *
+    * @param state aggregates after the whole file has been folded
+    * @return the same result as [[run]] on the accepted rows
+    */
   override def runStream(state: StreamState): GroupAggregateResult =
     fromTotals(state.cuisineTotals)
 
@@ -37,13 +42,13 @@ object ShareAnalysis extends StreamableAnalysis[GroupAggregateResult]:
     * @return one [[GroupValueRow]] per cuisine, sorted by cuisine name ascending
     */
   def fromTotals(totalsByCuisine: Map[String, Double]): GroupAggregateResult =
-    val total = totalsByCuisine.values.sum
-    val revenue =
-      if total == 0.0 then Nil
+    val totalRevenue = totalsByCuisine.values.sum
+    val shares =
+      if totalRevenue == 0.0 then Nil
       else
         totalsByCuisine.toList
           .sortBy(_._1)
-          .map { case (cuisine, money) =>
-            GroupValueRow(cuisine, money / total * Stats.PercentScale)
+          .map { case (cuisine, cuisineTotal) =>
+            GroupValueRow(cuisine, cuisineTotal / totalRevenue * Stats.PercentScale)
           }
-    GroupAggregateResult(revenue)
+    GroupAggregateResult(shares)

@@ -17,6 +17,11 @@ object PeriodChangeAnalysis extends StreamableAnalysis[PeriodChangeResult]:
     val totals = Stats.sumBy(rows)(_.dayOfTheWeek)(_.costOfTheOrder)
     fromTotals(totals)
 
+  /** Computes this question from the single-pass aggregates in [[StreamState]].
+    *
+    * @param state aggregates after the whole file has been folded
+    * @return the same result as [[run]] on the accepted rows
+    */
   override def runStream(state: StreamState): PeriodChangeResult =
     fromTotals(state.periodTotals)
 

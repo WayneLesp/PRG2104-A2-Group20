@@ -3,14 +3,14 @@ package a2.analysis
 import a2.model.*
 import a2.model.AnalysisOutput.*
 
-/** find the top 3 restaurants based on their total revenue. */
+/** Finds the top 3 restaurants based on their total revenue. */
 object TopNAnalysis extends StreamableAnalysis[TopNResult]: // ai-assisted: #8 (R)
 
   private val TopN = 3
 
   override val name = "Q1"
 
-  /** calculates the total revenue for each restaurant and returns the top 3.
+  /** Calculates the total revenue for each restaurant and returns the top 3.
     *
     * @param rows accepted order rows from the loader
     * @return the top 3 restaurants ranked by revenue
@@ -19,10 +19,15 @@ object TopNAnalysis extends StreamableAnalysis[TopNResult]: // ai-assisted: #8 (
     val totals = Stats.sumBy(rows)(_.restaurantName)(_.costOfTheOrder)
     fromTotals(totals)
 
+  /** Computes this question from the single-pass aggregates in [[StreamState]].
+    *
+    * @param state aggregates after the whole file has been folded
+    * @return the same result as [[run]] on the accepted rows
+    */
   override def runStream(state: StreamState): TopNResult =
     fromTotals(state.restaurantTotals)
 
-  /** ranks restaurants by revenue totals and returns the top 3.
+  /** Ranks restaurants by revenue totals and returns the top 3.
     *
     * @param totals total revenue per restaurant
     * @return the top 3 restaurants ranked by revenue
